@@ -175,8 +175,8 @@ when it fails and after you come back to the page (`work-reports-where-it-starte
 description or wraps, at desktop and phone widths (`control-on-first-line`). Run `textInsets` on the badges, chips,
 pills, buttons and inputs of each surface (`text-clears-its-box`). Run `bannerRow` on each
 banner, notice, toast and inline alert at desktop and phone widths
-(`banner-action-follows-text`). At phone width, run `touchTargets` on each changed row
-(`targets-and-shift`). Open each menu, popover and dropdown panel in turn, and compare
+(`banner-action-follows-text`). At each width, and at phone width (390px), run `touchTargets`
+on each changed row (`targets-and-shift`). Open each menu, popover and dropdown panel in turn, and compare
 their `surfaceLook` entries in each theme (`one-surface-per-action-kind`). Run `linkMarks` on
 each surface with links (`icon-matches-action`). Open each form that opens in place under an item,
 such as a reply box, and run `openedGap` (`no-cramped-controls`). Under the condition for a click

@@ -74,7 +74,7 @@ on keyboard focus, and selected next to hovered.
 | | [`helper-does-not-size-control`](#helper-does-not-size-control) | A control keeps its own width and its row's centre line, whatever helper text sits under it; the helper goes on its own line | form, control, layout |
 | | [`moving-part-centered`](#moving-part-centered) | A switch knob or slider thumb sits at its track's center in every state | control, style, layout |
 | | [`no-cramped-controls`](#no-cramped-controls) | Controls and boxed items have room between them, each page section keeps the section gap from the one before it, and a form that opens in place under an item keeps the group's gap from that item | layout, list, control, form |
-| | [`text-clears-its-box`](#text-clears-its-box) | Text inside a drawn box keeps inner padding on every side, a one-character box is at least as wide as it is tall, and one kind of box uses one padding | style, control, data |
+| | [`text-clears-its-box`](#text-clears-its-box) | Text inside a drawn box keeps inner padding on every side, a one-character box is at least as wide as it is tall, and one kind of box uses one padding | style, control, data, form, list |
 | | [`text-fits`](#text-fits) | Each text wraps or truncates by its kind | layout, copy, list |
 | | [`no-horizontal-overflow`](#no-horizontal-overflow) | Nothing scrolls sideways by accident | layout |
 | | [`fits-the-viewport`](#fits-the-viewport) | The main area fits the space below the fixed bars | layout |
@@ -93,7 +93,7 @@ on keyboard focus, and selected next to hovered.
 | | [`targets-and-shift`](#targets-and-shift) | Hit targets are big enough, a touch target grows the hit area and not the drawn box, and late content does not move the page | layout, data, control |
 | Controls and icons | [`icon-matches-action`](#icon-matches-action) | An icon's look matches its action, and an external-link mark appears only on a link that opens a new tab | control |
 | | [`no-decorative-icons`](#no-decorative-icons) | Icons carry meaning, not decoration | control |
-| | [`no-lone-icon-row`](#no-lone-icon-row) | An icon-only control shares a row with its nearest sibling control, and status badges share a row with the first content line | control, layout |
+| | [`no-lone-icon-row`](#no-lone-icon-row) | An icon-only control shares a row with its nearest sibling control, and status badges share a row with the first content line | control, layout, list |
 | | [`no-dead-controls`](#no-dead-controls) | Every visible control and badge does what it shows | control |
 | | [`context-scoped-actions`](#context-scoped-actions) | An action on an entity's page acts on that entity | control, route |
 | | [`cta-lands-on-the-action`](#cta-lands-on-the-action) | A call to action does its action in one press; it never moves to another control that does it | control, route |
@@ -188,10 +188,10 @@ file again after each load or navigation.
 | `startEdges(sel)` | For each left-aligned child of a match, its offset from the left edge of a wider sibling above it, and whether equal side margins center it while its siblings start at the parent's edge |
 | `unlinkedResources(sel)` | Ticket keys, PR references, file names and "Read from …" text outside any link |
 | `externalLinks(sel)` | Each link to another origin, with whether it opens a new tab, carries `rel="noopener"`, shows a mark and names the new tab in its accessible name |
-| `linkMarks(sel)` | Each link, of any origin, that shows an external-link mark (an icon named external, open-in-new, launch or arrow-up-right, a `↗` or `⧉`, or "new tab" text), with `newTab`, `sameOrigin`, the name that `matched`, and `finding`: the link opens in the same tab |
+| `linkMarks(sel)` | Each link, of any origin, that shows an external-link mark (an icon element whose class, `data-*` other than test ids, label, `<use href>` or `<title>` names external, open-in-new, launch or arrow-up-right; a `↗` or `⧉`; or "new tab" text; words of the link text such as "Launch" do not count), with `newTab`, `sameOrigin`, the name that `matched`, and `finding`: the link opens in the same tab |
 | `overflowOnOpen(sel)` | The ancestors of opened content that end above the content's bottom and do not grow, or that clip it with no scroll |
 | `progressStack(sel)` | The progress indicators in each match (progress bars, step lists, rows of 3 or more equal segments) with the gap between each pair, and the "n of m" counters in each card |
-| `stepRail(sel, item)` | For each step list, `rail`: whether lines 4px wide or less, or one-sided borders, cover at least half the height from the first step to the last; the `railParts` found; the steps in `boxed` that draw their own border, shadow or fill; and the `gaps` between steps. `item` selects the steps (default: the list's children) |
+| `stepRail(sel, item)` | For each step list, `rail`: whether lines 4px wide or less, or one-sided borders, on one x, joined by step markers on that x, cross every boundary between two steps; `maxGap`, the largest break between them; the `railParts` found; the steps in `boxed` that draw their own border, shadow or fill; and the `gaps` between steps. `item` selects the steps (default: the list's children) |
 | `loneIconRows(sel)` | Rows wider than about 120px whose only content is one icon-only control under about 40px wide |
 | `inlineGaps(sel, min)` | For each text block, its box, the inline children hidden with `visibility` or `opacity` that still take space, and the blank gaps wider than `min` px (default 12) between words on one line |
 | `openOverlays(sel)` | The URL, the visible dialogs, popovers, drawers, sheets and side panels, the focused element, and `focusOnBody: true` when focus is on `<body>` |
@@ -204,15 +204,15 @@ file again after each load or navigation.
 | `rowTypeSteps(sel, title)` | For each row, its text elements grouped by font size (the title selector left out, headings by default), the `spread` between the largest and smallest size, and each inline icon's size, its label's font size and `over`: how far the icon is larger |
 | `menuHighlight(menu, item)` | The menu's surface color, the items in `lit` (a fill with a contrast `ratio` above 1.02 against the surface, or a ring), and for each item its fill, its contrast `ratio` against the surface, its `ring`, and whether it is `focused` or `hovered` |
 | `centered(sel, part)` | For each track, its state (`on` or `off`), the size of the track and of its moving part, `offCenter`: the offset of the part's center from the track's center on the cross axis, the `insets` from the part to each side, and `spread`: the largest difference between the two cross-axis insets and, for a part inside the track (a switch), the inset at the nearer end; for a part that overhangs the track (a slider thumb), the difference between the two cross-axis insets alone. `part` is a selector inside the track, or `"::after"` (the default) or `"::before"` for an absolutely positioned pseudo-element; it reads the pseudo-element's `transform` and `translate`, and throws for a static one. `state` reads the track, an input inside it, the input just before it, or its label's input. It turns transitions off while it measures |
-| `segments(sel, seg)` | For each segmented control, `countable`: whether every boundary between two neighbors is drawn; `boundaries`: for each pair, what draws it (`by`), `drawn` and `labelGap`, the px between the two labels' text; `segments`: for each one, `selected`, its `fill` and `border` contrast against the control's background, `shadow`, `own` (it draws its own edge), `width` and `pad`, the width around its label; `sizing`: `"equal"`, `"label"` or `"mixed"`; and `edge`: whether the control draws its own outline or fill. `seg` selects the segments (default: the control's children). A fill counts at a ratio of 1.08, a line at 1.25 |
+| `segments(sel, seg)` | For each segmented control, `countable`: whether every boundary between two neighbors is drawn; `boundaries`: for each pair, what draws it (`by`), `drawn` and `labelGap`, the px between the two labels' text; `segments`: for each one, `selected`, its `fill` and `border` contrast against the control's background, `shadow`, `own` (it draws its own edge), `width` and `pad`, the width around its label; `sizing`: `"equal"`, `"label"` or `"mixed"`; and `edge`: whether the control draws its own outline or fill. `seg` selects the segments (default: the control's children); a child with no text or icon is a separator (4px or less) or a sliding indicator (wider), which gives the segment it covers an own edge. Colors are compared with the control's background blended to an opaque color. A fill counts at a ratio of 1.08, a line at 1.25 |
 | `firstLine(sel, ctl, text)` | For each row (an option, or a list row whose main text can wrap), `lines`: the number of lines of main text; `controls`: for each leading mark and trailing control, `off`, its vertical center minus the center of the main text's first line, and `offBlock`, its center minus the center of the whole text block; and `off`: the largest `off` in the row. `ctl` selects the marks and controls (checkboxes, radios, switches, avatars, images, buttons and menu triggers by default; add `a[href]` for a trailing link). `text` selects the main text (default: all text outside `ctl`) |
-| `textInsets(sel)` | For each match that draws a box (a fill that differs from the background behind it, a border on all four sides, or a shadow), `gap`: the px from its text to the inside of its border on each side (for an input or select, its padding); `min`: a third of the font size, and never under 4px; `tight`: the left or right gap is under `min`; `narrow`: one character of text in a box narrower than it is tall; and `size`. The default selector names buttons, inputs, selects, table cells, badges, chips, tags, pills and counts. Matches that draw no box are left out |
-| `bannerRow(sel, action, dismiss)` | For each banner, notice, toast or inline alert: `textToAction`, the px from the end of the message's line to the action's start (negative when the action starts a new line); `actionToDismiss`, the px from the action's end to the dismiss control's start; `dismissEnd`, the px from the dismiss control's end to the inside of the banner's end padding; `dismissTop`, the px from the dismiss control's top to the top of the message's first line; and `wrapped`, whether the message takes more than one line. `action` and `dismiss` select the two controls; the default dismiss selector finds an `aria-label` or `title` that says close or dismiss |
-| `surfaceLook(sel)` | For each visible menu, popover or dropdown panel: its `border`, `radius`, `shadow`, `background` and `padding`, and in `deco` each `::before` and `::after` that draws something (content, background, borders, size, top and left). Run it on each surface while it is open and compare the entries |
-| `markOnlyRows(sel, mark, minRow, maxFill)` | Rows wider than `minRow` px (default 120) whose shown children all match `mark` (badges, pills, status chips, tags and icons by default) and fill under `maxFill` of the row's width (default 0.5), with each row's marks, `rowWidth`, `fill`, `height` and `next`: the gap to the next shown sibling |
-| `touchTargets(sel, main)` | `targets`: for each match, `interactive`, `main` (an interactive match that also matches `main`, the main touch controls), `under24` (hit area under 24px on an axis and a 24px circle on its center reaches another target), `under44main` (a main control with a hit area under 44px on an axis), `drawn` (the width and height of the element, or of the largest element inside it, that draws a border, fill or shadow), `need` (the height of its text lines or tallest child) and `hit` (its box plus an absolutely positioned `::before` or `::after` on a positioned element); the lists `under24` and `under44main`; `overlaps`: pairs of interactive matches whose hit areas intersect. The default selector names controls, badges, pills, tags and chips |
+| `textInsets(sel)` | For each match that draws a box (a fill that differs from the background behind it, a border on all four sides, or a shadow), `gap`: the px from its text to the inside of its border on each side (for an input or select, its padding); `min`: a third of the font size, and never under 4px; `tight`: the left or right gap is under `min`; `narrow`: one character of text in a box narrower than it is tall; `clipped`: the text runs past the box (then `tight` is false); and `size`. The default selector names buttons, inputs, selects, table cells, badges, chips, tags, pills and counts, by class word. Matches that draw no box, and inputs and selects with the browser's native look, are left out |
+| `bannerRow(sel, action, dismiss)` | For each banner, notice, toast or inline alert: `textToAction`, the px from the end of the message's line to the action's start (negative when the action starts a new line); `actionToDismiss`, the px from the action's end to the dismiss control's start; `dismissEnd`, the px from the dismiss control's end to the inside of the banner's end padding; `dismissTop`, the px from the dismiss control's top to the top of the message's first line; and `wrapped`, whether the message takes more than one line. `action` and `dismiss` select the two controls; by default the dismiss control has an `aria-label` or `title` that says close or dismiss, or is the last button whose only text is ×, ✕ or x, and the action is the first other button, or a link when there is no button |
+| `surfaceLook(sel)` | For each visible menu, popover or dropdown panel: its `border`, `radius`, `shadow`, `background` and `padding`, and in `deco` each `::before` and `::after` that draws something (content, background, borders, size, top and left). Buttons, menu items, triggers and toggles, and surfaces inside another match, are left out. Run it on each surface while it is open and compare the entries |
+| `markOnlyRows(sel, mark, minRow, maxFill)` | Rows wider than `minRow` px (default 120) whose shown children all match `mark` (badges, pills, status chips, tags and icons by default, by class word; a row whose own class names a mark still counts) and fill under `maxFill` of the row's width (default 0.5), with each row's marks, `rowWidth`, `fill`, `height` and `next`: the gap to the next shown sibling |
+| `touchTargets(sel, main)` | `targets`: for each match, `interactive`, `main` (an interactive match that also matches `main`, the main touch controls), `under24` (hit area under 24px on an axis, and a 24px circle on its center reaches another target or another undersized target's circle), `under44main` (a main control with a hit area under 44px on an axis), `drawn` (the width and height of the element, or of the largest element inside it, that draws a border, fill or shadow), `need` (the height of its text lines or tallest child; `null` for an input, select or textarea) and `hit` (its box plus an absolutely positioned `::before` or `::after` on a positioned element); the lists `under24` and `under44main`; `overlaps`: pairs of interactive matches whose hit areas intersect. The default selector names controls, and badges, pills, tags and chips by class word. A control inside another match counts on its own, and a container of controls is left out |
 | `sectionStarts(sel, section, head, ctl)` | For each container, `x`: the most common heading start (`head`), the most common left x of the controls stacked under their heading (`stacked`) and the most common right x of the controls on their heading's row (`inline`). For each section, the left x of its heading text, the left and right x of its first control, and `inline`: whether that control sits on the heading's row. `off` lists the sections whose heading or control is more than 1px from the common value of its own kind, or whose `inline` differs from most sections |
-| `rawMarkdown(sel)` | Visible text outside `pre`, `code`, inputs and editors that still shows Markdown syntax: `kind` (`bold`, `code`, `link`, `heading` or `task`) and the `text` that matched |
+| `rawMarkdown(sel)` | Visible text outside `pre`, `code`, inputs and editors that still shows Markdown syntax: `kind` (`bold`, `code`, `link`, `heading`, `task` or `list`) and the `text` that matched |
 | `openedGap(opened, item)` | For each control or form opened in place under an item: the `item` it opens under, `textGap` (px from the item's last text line to the opened element's top), `boxGap` (px from the item's box, when the item does not contain it) and `listGap` (the most common gap between the items) |
 | `notificationTargets(sel)` | For each notification row, digest line or message: its `text`, the `path` of the link it opens, `target` (`none` for no link, an empty href or `#`; `root` for the app's home path; `self` for the page the list is on; `page` otherwise) and `named`: whether the text holds an id from the path, or a word of one of its other segments with a plural "s" dropped |
 | `feedback()` | One entry per visible feedback surface: status and alert regions, live regions and toasts that hold text (with `undo: true` when an Undo sits inside), and each Undo control outside them |
@@ -1084,7 +1084,7 @@ another layout, reads as a different component, and the user looks again to find
 for a section with its own `text-align: center`, `justify-content: center`, `margin-inline: auto`
 or `align-items: center` on a column. Look for a section whose heading and control sit in one flex
 row (`justify-content: space-between`) while its siblings stack. A section from another component
-than its siblings, such as a shared theme switcher, often brings its own alignment.
+than its siblings, such as a shared picker, often brings its own alignment.
 
 **Check in the browser.** Open the container and run `sectionStarts(sel)`. Each section in `off`
 is a finding. Pass a `section` selector when the sections are not the container's direct
@@ -1277,6 +1277,9 @@ control more than 2px from the panel's content edge is a finding.
 **Fix.** Make the header a `<header>` or `<div>`, because a row with controls is not a paragraph.
 Scope the prose cap to the text column (`.prose p`), or set `max-width: none` on the row.
 
+**Not a finding.** A centered dialog title with no trailing control. A paragraph in a wide panel
+that keeps the cap ([`wide-layout`](#wide-layout)).
+
 ### banner-action-follows-text
 
 **Rule.** In a banner, notice, toast or inline alert, the action that the message offers ("Learn
@@ -1316,9 +1319,6 @@ the group `flex: 1`. Set `align-self: flex-start` on the dismiss control.
 and the banner is as narrow as its content. A banner whose actions sit on their own row under the
 message, as a group of buttons. The action starting a new line under a wrapped message, at the
 message's start edge.
-
-**Not a finding.** A centered dialog title with no trailing control. A paragraph in a wide panel
-that keeps the cap ([`wide-layout`](#wide-layout)).
 
 ### buttons-fit-their-label
 
@@ -1368,8 +1368,9 @@ with no height token next to one that has it.
 
 **Check in the browser.** Run `snapshot(rowChildrenSel, "rest")` on the row and compare each
 control's `height` and its centre (`top + height / 2`). A height difference over 2px, or a centre
-difference over 1px, is a finding. Check at desktop and phone widths: on a phone the 44px target
-can apply to some controls and not others.
+difference over 1px, is a finding. Check at desktop and phone widths: on a phone a control that
+reaches 44px with a taller drawn box, not an invisible hit area
+([`targets-and-shift`](#targets-and-shift)), breaks the row's height.
 
 **Fix.** Give each control on the row the control height token and `align-items: center` on the
 row. Make a chip that only shows status the same height, or move it off the control row.
@@ -1473,8 +1474,8 @@ menu groups split by a divider, a banner and the block above it) is larger than 
 items in a group. Consecutive sections of a page keep the page's section gap: a pager, toolbar or
 footer row under a list card starts below the card with that gap, not flush against its bottom
 edge. A control or form that opens in place under an item, such as a reply box under a comment
-or an inline editor under a row, starts below that item's content with the group's gap (8 to 12px
-in most designs, and never less than the gap between two items of the list). It never touches the
+or an inline editor under a row, starts at least 8px below that item's content, and closer to it
+than to the next item ([`spacing-follows-grouping`](#spacing-follows-grouping)). It never touches the
 item's text or box. A label is closer to its own field than to the next field. Padding and line height
 come from the repo's tokens, and body line height is at least 1.3. A box has equal top and bottom
 padding.
@@ -1504,8 +1505,9 @@ Read the computed `line-height` of body text and the padding of each box. Open e
 opens in place: under the first item, the last item, a nested reply, and in edit mode. Then run
 `openedGap(opened, item)`, with `opened` set to the opened form and `item` to the list's items.
 The helper measures from the item's last text line, because the item's text often draws no box
-and its box can end at a different y. A `textGap` under 8px, or under `listGap`, is a finding. A
-`boxGap` of 0 or less is a finding.
+and its box can end at a different y. A `textGap` under 8px is a finding. A `boxGap` of 0 or less
+is a finding. A `textGap` larger than the gap from the opened element to the next item is a
+finding, because the form then reads as part of the next item.
 
 **Fix.** Put a `gap` on the list container, not a margin on the active item. Use a larger spacing
 token between groups than inside them. Give the container that holds an item and its opened form
@@ -1540,8 +1542,10 @@ changes the padding of one badge is a finding.
 
 **Check in the browser.** Run `textInsets(sel)` on the badges, chips, pills, buttons and inputs
 of the surface, with one-digit, two-digit and three-digit counts where the data allows. A
-`tight: true` entry is a finding, and so is `narrow: true`. Compare the `gap` of the entries of one
-kind of box: a difference above 1px is a finding. Check in each theme, because a theme can add a
+`tight: true` entry is a finding, and so is `narrow: true`. A `clipped: true` entry goes to
+[`text-fits`](#text-fits). Compare the computed `padding-left` and `padding-right` of the entries
+of one kind of box: a difference above 1px is a finding. Do not compare `gap`: a `min-width`, such
+as the one the fix sets on a count, gives a short label a larger gap by design. Check in each theme, because a theme can add a
 border that changes the inner box.
 
 **Fix.** Set the horizontal padding from the repo's spacing tokens, at least a third of the font
@@ -1987,7 +1991,9 @@ content at 600px high.
 
 **Rule.** At phone width the nav collapses into a menu, a wide table becomes cards or a stacked
 list, two-column panels become one column, and page padding shrinks so the content gets the
-space. Header controls fold into icons or the account menu before the product name gets cut off.
+space. Header controls fold into icons or a menu of navigation and actions before the product name
+gets cut off; per-person settings go to the settings page
+([`one-entry-point`](#one-entry-point)).
 A segmented switcher keeps its content width. On touch devices, keyboard shortcut hints do not
 show, and a drag starts only after a long press, so a swipe scrolls the page.
 
@@ -2111,18 +2117,26 @@ phone width (390px). Each entry gives `drawn` (the box with a border, fill or sh
 height its content takes), `hit` (its own box plus an absolutely positioned `::before` or
 `::after`), and the flags `main`, `under24` and `under44main`. Then:
 
-- Each entry in the `under24` list is a finding at any width. This is the floor.
+- Each entry in the `under24` list is a finding at any width. This is the floor, and
+  `touchTargets` decides it: `smallTargets` lists every control under 24px, including ones that
+  the spacing exception lets pass.
 - At phone width, each entry in the `under44main` list is a finding, unless it sits in a dense
   row (row actions, chips, inline links, icon buttons inside text) and clears the floor. Pass the
   repo's main controls as `main` when the default selector names too many or too few.
-- A `drawn.height` of 44px or more, with a `need` about 16px or more below it, is a finding.
+- A control whose `drawn.height` at phone width is 44px or more and about 8px or more above its
+  `drawn.height` at desktop width is a finding: the drawn box grew for touch. A control drawn at
+  one height at every width, such as a 48px button from the design system, is not. Form fields
+  (`need: null`) are left out of this check.
 - An entry with `interactive: false` and a `drawn.height` or `hit.height` of 44px or more is a
   finding.
 - Each pair in `overlaps` is a finding.
 
 **Fix.** Bring each target's hit area to 24px, or space it 24px from its neighbors. On phones, keep the control's drawn height and add the hit
 area with a transparent `::after` on the positioned control (`position: absolute; inset: -8px 0`),
-sized so the hit area reaches 44px and stops before the neighbor's. Remove touch-target sizing
+sized so the hit area reaches 44px and stops before the neighbor's. In a stacked list, such as nav
+rows or menu items, give each row a 44px box at every width, with its fill on that box, or keep
+compact rows and split the gap between neighbors so their hit areas meet without overlapping.
+Remove touch-target sizing
 from read-only labels. Reserve space for late content with fixed dimensions, an
 `aspect-ratio` or a skeleton of the final size.
 
@@ -2516,8 +2530,7 @@ border, no fill that differs from the control's background, and no divider (a `b
 to the selected segment (`[aria-checked="true"] + *::before { opacity: 0 }`) is correct only when
 each pair of unselected neighbors keeps its divider. Look up each border and fill token in each
 theme: a token with the same value as the control's background in one theme draws no edge in that
-theme. Check that all segments use one width rule: `flex: 1 1 0` or equal grid columns on each
-one, or the same horizontal padding on each one and no fixed width on any. Read the horizontal
+theme. Check that all segments use one width rule: equal grid columns (`grid-auto-columns: 1fr`), or the same horizontal padding on each one and no fixed width on any. Read the horizontal
 padding of each segment. Then read what sets the control's width: `width: 100%`, `display: flex`
 (not `inline-flex`) as a block in a column, a grid cell or a flex column with the default
 `align-items: stretch`, or `flex: 1` on the control. Each one stretches the control. A stretched
@@ -2546,8 +2559,9 @@ control, and count the options in it.
 
 **Fix.** Draw a 1px divider between neighbors in the control's border token, and hide it only on
 the two sides of the selected segment. Or give each segment an outline or a fill. Give the token a
-value per theme that differs from the control's background. Put `flex: 1 1 0` on every segment for
-one width, or one horizontal padding token on every segment for label widths. Pad each label by at
+value per theme that differs from the control's background. For one width, set `display:
+inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr` on the control (`flex: 1 1 0` on an
+`inline-flex` control sizes the segments to their labels, not to one width), or one horizontal padding token on every segment for label widths. Pad each label by at
 least 8px on each side. To stop a stretch, set `display: inline-flex` on the control, or
 `justify-self: start` in a grid and `align-self: flex-start` in a flex column, and remove
 `width: 100%` and `flex: 1` from it.
@@ -2599,7 +2613,8 @@ control (checked, unchecked, disabled), because a state style can change its siz
 
 **Fix.** Set `align-items: flex-start` on the row. Give each mark and control a `margin-top` of
 `(line-height - element height) / 2` of the title's line, from the line-height token, so its
-center sits on the first line. Alternatively, wrap each one in a box with the title's line-height
+center sits on the first line. A negative `margin-top` for a mark taller than the line stays
+within the row's top padding, so the mark does not reach the row above. Alternatively, wrap each one in a box with the title's line-height
 and center it inside that box. Fix it in the shared component when the
 defect comes from one.
 
@@ -3707,6 +3722,10 @@ by color alone, and stacked cards with different stripes look noisy.
 other three sides.
 
 **Fix.** Replace the stripe with an icon or pill in the card's header, or a tinted header row.
+
+**Not a finding.** The rail of a run's timeline: a 2px line drawn by the list's `::before` or by
+each step row's left border, which joins the steps
+([`run-steps-one-timeline`](#run-steps-one-timeline)).
 
 ### no-nested-boxes
 

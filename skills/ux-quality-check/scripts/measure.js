@@ -64,6 +64,107 @@
       .filter(({ r }) => r.width > 0 && (r.width < 24 || r.height < 24))
       .map(({ el, r }) => ({ el: label(el), w: half(r.width), h: half(r.height) }));
 
+  // For each match, the drawn box (the element, or the largest element inside it, with a fill
+  // that differs from the background behind it, a border on all four sides, or a shadow), the
+  // height its content needs (its text lines, or its tallest child), and its hit area: its own
+  // box plus an absolutely positioned `::before` or `::after` on a positioned element, which is
+  // how an invisible hit area is usually drawn. `interactive` is false for a match that is not
+  // a button, link, input, select, an element with a control role, or a focusable element.
+  // `main` is true for an interactive match that also matches `main`: the main touch controls
+  // (buttons, menu items, nav rows, tabs, pickers, segment options). `under24` is true when the
+  // hit area is under 24px on either axis and a 24px circle on its center reaches another
+  // interactive hit area (the WCAG 2.5.8 floor and its spacing exception). `under44main` is true
+  // for a main control whose hit area is under 44px on either axis. The lists `under24` and
+  // `under44main` name the matches with each flag. In `overlaps`, pairs of interactive matches
+  // whose hit areas intersect.
+  const touchTargets = (
+    sel = "button, a[href], input, select, textarea, [role=button], [role=tab], [role=combobox], [role=switch], [role=checkbox], [role=radio], [tabindex]:not([tabindex='-1']), [class*=badge], [class*=pill], [class*=tag], [class*=chip]",
+    main = "button, [role=button], select, [role=combobox], [aria-haspopup], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=tab], [role=radio], nav a[href]",
+  ) => {
+    const px = (v) => parseFloat(v) || 0;
+    const ctlSel = "button, a[href], input, select, textarea, [role=button], [role=tab], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=option], [tabindex]:not([tabindex='-1'])";
+    const draws = (el) => {
+      const s = getComputedStyle(el);
+      const full = ["Top", "Right", "Bottom", "Left"].every((k) => px(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== "none");
+      const fill = rgba(s.backgroundColor)[3] > 0 && s.backgroundColor !== backgroundOf(el.parentElement || el);
+      return full || fill || s.boxShadow !== "none";
+    };
+    const els = all(sel).filter(shown).filter((el, _, xs) => !xs.some((o) => o !== el && o.contains(el)));
+    const rows = els.map((el) => {
+      const r = el.getBoundingClientRect();
+      let drawn = draws(el) ? el : null;
+      if (!drawn) {
+        const inner = [...el.querySelectorAll("*")].filter((c) => shown(c) && draws(c));
+        drawn = inner.sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0] || null;
+      }
+      const dr = drawn && drawn.getBoundingClientRect();
+      const rects = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent.trim() || !shown(n.parentElement)) continue;
+        const q = document.createRange();
+        q.selectNodeContents(n);
+        rects.push(...[...q.getClientRects()].filter((x) => x.width > 0 && x.height > 0));
+      }
+      const kids = [...(drawn || el).children].filter(shown).map((c) => c.getBoundingClientRect().height);
+      const textH = rects.length ? Math.max(...rects.map((x) => x.bottom)) - Math.min(...rects.map((x) => x.top)) : 0;
+      const need = Math.max(textH, ...kids, 0);
+      const s = getComputedStyle(el);
+      const hit = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      if (s.position !== "static")
+        ["::before", "::after"].forEach((w) => {
+          const p = getComputedStyle(el, w);
+          if (p.content === "none" || p.display === "none" || !["absolute", "fixed"].includes(p.position)) return;
+          const bl = px(s.borderLeftWidth), br = px(s.borderRightWidth), bt = px(s.borderTopWidth), bb = px(s.borderBottomWidth);
+          const W = px(p.width), H = px(p.height);
+          const x1 = p.left !== "auto" ? r.left + bl + px(p.left) : p.right !== "auto" ? r.right - br - px(p.right) - W : r.left;
+          const x2 = p.right !== "auto" ? r.right - br - px(p.right) : x1 + W;
+          const y1 = p.top !== "auto" ? r.top + bt + px(p.top) : p.bottom !== "auto" ? r.bottom - bb - px(p.bottom) - H : r.top;
+          const y2 = p.bottom !== "auto" ? r.bottom - bb - px(p.bottom) : y1 + H;
+          hit.left = Math.min(hit.left, x1);
+          hit.right = Math.max(hit.right, x2);
+          hit.top = Math.min(hit.top, y1);
+          hit.bottom = Math.max(hit.bottom, y2);
+        });
+      return {
+        el,
+        hit,
+        out: {
+          el: label(el),
+          interactive: el.matches(ctlSel),
+          main: el.matches(ctlSel) && el.matches(main),
+          drawn: dr ? { width: half(dr.width), height: half(dr.height) } : null,
+          need: half(need),
+          hit: { width: half(hit.right - hit.left), height: half(hit.bottom - hit.top) },
+        },
+      };
+    });
+    const ctls = rows.filter((x) => x.out.interactive);
+    const overlaps = [];
+    for (let i = 0; i < ctls.length; i++)
+      for (let j = i + 1; j < ctls.length; j++) {
+        const [a, b] = [ctls[i].hit, ctls[j].hit];
+        if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)
+          overlaps.push([ctls[i].out.el, ctls[j].out.el]);
+      }
+    const dist = (cx, cy, h) => Math.hypot(Math.max(h.left - cx, 0, cx - h.right), Math.max(h.top - cy, 0, cy - h.bottom));
+    rows.forEach((x) => {
+      const w = x.hit.right - x.hit.left;
+      const h = x.hit.bottom - x.hit.top;
+      const small = x.out.interactive && (w < 24 || h < 24);
+      const cx = (x.hit.left + x.hit.right) / 2;
+      const cy = (x.hit.top + x.hit.bottom) / 2;
+      x.out.under24 = small && ctls.some((o) => o !== x && dist(cx, cy, o.hit) < 12);
+      x.out.under44main = x.out.main && (w < 44 || h < 44);
+    });
+    return {
+      targets: rows.map((x) => x.out),
+      under24: rows.filter((x) => x.out.under24).map((x) => x.out.el),
+      under44main: rows.filter((x) => x.out.under44main).map((x) => x.out.el),
+      overlaps,
+    };
+  };
+
   // Height of each matched element. Siblings of one kind in one row return one value.
   const heights = (sel) => all(sel).map((el) => half(el.getBoundingClientRect().height));
 
@@ -594,6 +695,101 @@
         }];
       }));
 
+  // Each link that shows an external-link mark: an icon or element inside it whose class, data
+  // attributes, aria-label, alt, <use href> or <title> names "external", "open in new", "launch",
+  // "pop out" or an arrow up and to the right; a ↗ or ⧉ in its text or its ::before or ::after;
+  // or text such as "(opens in a new tab)". For each: whether it opens a new tab, whether it points to the page's own origin,
+  // and the name that matched. An icon set that inlines unnamed paths gives no name to match, so
+  // the check in code is the primary one.
+  const OUT_MARK = /external|open[-_ ]?in[-_ ]?new|new[-_ ]?(tab|window)|launch|pop[-_ ]?out|arrow[-_ ]?up[-_ ]?right|box[-_ ]?arrow|arrow[-_ ]?out|[↗⧉]/i;
+  const linkMarks = (sel = "body") =>
+    all(sel).flatMap((root) =>
+      [...root.querySelectorAll("a[href]")].filter(shown).flatMap((a) => {
+        const names = [];
+        for (const el of a.querySelectorAll("*")) {
+          for (const n of el.getAttributeNames())
+            if (n === "class" || n === "aria-label" || n === "alt" || n === "href" || n === "xlink:href" || n.startsWith("data-")) names.push(el.getAttribute(n));
+          if (el.tagName.toLowerCase() === "title") names.push(el.textContent);
+        }
+        for (const pseudo of ["::before", "::after"]) {
+          const c = getComputedStyle(a, pseudo).content;
+          if (c && c !== "none" && c !== "normal") names.push(c, a.getAttribute("class") || "");
+        }
+        names.push(a.textContent);
+        const hit = names.map((s) => String(s || "")).find((s) => OUT_MARK.test(s));
+        if (!hit) return [];
+        let url;
+        try { url = new URL(a.href, location.href); } catch { return []; }
+        const newTab = a.target === "_blank";
+        return [{ el: label(a), sameOrigin: url.origin === location.origin, newTab, matched: hit.trim().slice(0, 40), finding: !newTab }];
+      }));
+
+  // Visible text that still shows Markdown syntax after rendering: **bold**, __bold__, `code`,
+  // [text](url), a heading line ("# Title") or a task box ("- [ ] item"). Text inside pre, code,
+  // kbd, samp, textarea, input and contenteditable is left out, because there the syntax is
+  // the content.
+  const MD_SYNTAX = [
+    ["bold", /\*\*[^*\s][^*\n]*\*\*|__[^_\s][^_\n]*__/],
+    ["code", /`[^`\n]+`/],
+    ["link", /\[[^\]\n]+\]\((https?:|\/|#|mailto:)[^)\s]*\)/],
+    ["heading", /(^|\n)[ \t]{0,3}#{1,6}[ \t]+\S[^\n]*/],
+    ["task", /(^|\n)[ \t]*[-*+][ \t]+\[[ xX]\][ \t]/],
+  ];
+  const rawMarkdown = (sel = "body") =>
+    all(sel).flatMap((root) => {
+      const out = [];
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const p = n.parentElement;
+        if (!p || !shown(p) || p.closest("pre, code, kbd, samp, textarea, input, script, style, [contenteditable]:not([contenteditable=false])")) continue;
+        for (const [kind, re] of MD_SYNTAX) {
+          const m = n.textContent.match(re);
+          if (m) out.push({ el: label(p), kind, text: m[0].trim().slice(0, 40) });
+        }
+      }
+      return out;
+    });
+
+  // For each control or form opened in place under an item (a reply box, an inline editor), its
+  // gap from that item. The item is the nearest ancestor that matches `item`, or else the last
+  // match that ends above the opened element. `textGap`: px from the bottom of the item's last
+  // text line above the opened element (text inside it left out) to the opened element's top.
+  // `boxGap`: px from the item's box bottom to the opened element's top, when the item does not
+  // contain it. `listGap`: the most common vertical gap between consecutive items, which is the
+  // group's gap to compare with.
+  const openedGap = (opened, item) => {
+    const items = all(item).filter(shown);
+    const outer = items.filter((el) => !items.some((o) => o !== el && o.contains(el)));
+    const ys = outer.map((el) => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    const count = {};
+    for (let i = 1; i < ys.length; i++) {
+      const g = half(ys[i].top - ys[i - 1].bottom);
+      if (g >= 0) count[g] = (count[g] || 0) + 1;
+    }
+    const listGap = Object.keys(count).length ? Number(Object.keys(count).sort((a, b) => count[b] - count[a])[0]) : null;
+    return all(opened).filter(shown).map((el) => {
+      const top = el.getBoundingClientRect().top;
+      const host = items.filter((i) => i !== el && i.contains(el)).pop() ||
+        items.filter((i) => !i.contains(el) && !el.contains(i) && i.getBoundingClientRect().bottom <= top + 1).pop();
+      if (!host) return { el: label(el), item: null };
+      let textBottom = null;
+      const walk = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent.trim() || el.contains(n) || !n.parentElement || !shown(n.parentElement)) continue;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        for (const q of r.getClientRects()) if (q.height > 0 && q.top < top) textBottom = Math.max(textBottom ?? -Infinity, q.bottom);
+      }
+      return {
+        el: label(el),
+        item: label(host),
+        textGap: textBottom === null ? null : half(top - textBottom),
+        boxGap: host.contains(el) ? null : half(top - host.getBoundingClientRect().bottom),
+        listGap,
+      };
+    });
+  };
+
   // For opened inline content: the ancestors whose box ends above the content's bottom and that do
   // not scroll, or that clip it (scrollHeight past clientHeight with overflow hidden or clip).
   // Content on its own layer (absolute or fixed) is an overlay, and returns a note instead.
@@ -646,6 +842,55 @@
       return { el: label(root), bars: bars.map(label), pairs, counters };
     });
 
+  // For each list of a run's steps, whether one rail joins the steps. A rail part is a line 4px
+  // wide or less (an element or a ::before or ::after), or a border on one side only of the list
+  // or of a step. `rail` is true when the rail parts cover at least half the height from the
+  // first step's top to the last step's bottom. `boxed` lists the steps that draw their own box:
+  // a full border, a shadow, or a fill other than the list's. `gaps` holds the vertical gap from
+  // each step to the next.
+  const stepRail = (sel, item = ":scope > *") =>
+    all(sel).filter(shown).map((list) => {
+      const steps = [...list.querySelectorAll(item)].filter(shown);
+      const rs = steps.map((s) => s.getBoundingClientRect());
+      const span = rs.length ? rs[rs.length - 1].bottom - rs[0].top : 0;
+      const listBg = rgba(backgroundOf(list)).join();
+      const px = (v) => parseFloat(v) || 0;
+      const sides = (s) => ["Top", "Right", "Bottom", "Left"].map((k) => px(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== "none");
+      const oneSide = (s) => {
+        const [t, r, b, l] = sides(s);
+        return !t && !b && r !== l;
+      };
+      const paints = (s) => rgba(s.backgroundColor)[3] > 0 || sides(s).some(Boolean);
+      const parts = [];
+      for (const el of [list, ...list.querySelectorAll("*")].filter(shown)) {
+        const s = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        if (oneSide(s) || (r.width > 0 && r.width <= 4 && r.height >= 8 && paints(s))) parts.push({ el: label(el), h: r.height });
+        for (const pseudo of ["::before", "::after"]) {
+          const p = getComputedStyle(el, pseudo);
+          if (p.content === "none" || p.content === "normal") continue;
+          const w = px(p.width), h = px(p.height);
+          if ((w > 0 && w <= 4 && h >= 8 && paints(p)) || (h >= 8 && oneSide(p))) parts.push({ el: `${label(el)}${pseudo}`, h });
+        }
+      }
+      const covered = parts.reduce((n, p) => n + p.h, 0);
+      const boxed = steps.filter((st) => {
+        const s = getComputedStyle(st);
+        const fill = rgba(s.backgroundColor);
+        return sides(s).every(Boolean) || s.boxShadow !== "none" || (fill[3] > 0 && fill.join() !== listBg);
+      });
+      return {
+        list: label(list),
+        steps: steps.length,
+        rail: span > 0 && covered >= span / 2,
+        railParts: parts.slice(0, 5).map((p) => p.el),
+        covered: half(covered),
+        span: half(span),
+        boxed: boxed.map(label),
+        gaps: rs.slice(1).map((r, i) => half(r.top - rs[i].bottom)),
+      };
+    });
+
   // Rows wider than minRow px whose only visible content is one icon-only control narrower than
   // maxIcon px: no other visible child and no text of the row's own.
   const loneIconRows = (sel = "body", minRow = 120, maxIcon = 40) => {
@@ -674,6 +919,39 @@
         return [{ el: label(ctl), row: label(row), rowWidth: half(box.width), iconWidth: half(c.width) }];
       }));
   };
+
+  // Rows wider than minRow px whose shown children are all marks (badges, pills, status chips,
+  // tags, icons) and whose marks fill under `maxFill` of the row's width (default 0.5). `mark`
+  // selects the marks. For each row, its marks, its width, the share of the width the marks fill,
+  // its height, and `next`: the gap from the row's bottom to the top of the next shown sibling.
+  const markOnlyRows = (
+    sel = "body",
+    mark = "[class*=badge], [class*=pill], [class*=status], [class*=tag], [class*=chip], [role=status], svg, img",
+    minRow = 120,
+    maxFill = 0.5,
+  ) =>
+    all(sel).flatMap((root) =>
+      [root, ...root.querySelectorAll("*")].filter((el) => shown(el) && !el.matches(mark) && !el.closest(mark)).flatMap((row) => {
+        const kids = [...row.children].filter(shown);
+        if (!kids.length || !kids.every((k) => k.matches(mark))) return [];
+        const own = [...row.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent));
+        if (own) return [];
+        const b = row.getBoundingClientRect();
+        if (b.width <= minRow) return [];
+        const used = kids.reduce((a, k) => a + k.getBoundingClientRect().width, 0);
+        const fill = Math.round((used / b.width) * 100) / 100;
+        if (fill >= maxFill) return [];
+        let sib = row.nextElementSibling;
+        while (sib && !shown(sib)) sib = sib.nextElementSibling;
+        return [{
+          row: label(row),
+          marks: kids.map(label),
+          rowWidth: half(b.width),
+          fill,
+          height: half(b.height),
+          next: sib ? half(sib.getBoundingClientRect().top - b.bottom) : null,
+        }];
+      }));
 
   // For each line of running text: its box, the inline children hidden with visibility or opacity
   // that still take space, and the blank gaps between neighboring words on one line.
@@ -799,6 +1077,202 @@
         heightSpread: half(Math.max(...hs) - Math.min(...hs)),
         controls: boxes.map((b) => ({ el: label(b.el), height: half(b.r.height), offCenter: half(b.r.top + b.r.height / 2 - mid) })),
       }];
+    });
+
+  // The look of each visible floating surface (a menu, popover or dropdown panel), as plain
+  // strings to compare between two surfaces: border, radius, shadow, background, padding, and
+  // each `::before` and `::after` that draws something (its content, background, border, size,
+  // top and left). Open one surface, run it, open the next, and compare the two entries. A
+  // pseudo-element with `content: none` or `display: none` is left out.
+  const surfaceLook = (sel = "[role=menu], [role=listbox], [role=dialog]:not([aria-modal=true]), [popover], [class*=popover], [class*=dropdown], [class*=menu]") =>
+    all(sel).filter(shown).map((el) => {
+      const s = getComputedStyle(el);
+      const deco = {};
+      ["::before", "::after"].forEach((w) => {
+        const p = getComputedStyle(el, w);
+        if (p.content === "none" || p.display === "none") return;
+        deco[w] = [p.content, p.backgroundColor, p.backgroundImage, p.borderTop, p.borderLeft, p.width, p.height, p.top, p.left].join(" | ");
+      });
+      return {
+        el: label(el),
+        border: `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`,
+        radius: s.borderRadius,
+        shadow: s.boxShadow,
+        background: s.backgroundColor,
+        padding: s.padding,
+        deco,
+      };
+    });
+
+  // For each banner, notice, toast or inline alert, where its message ends, where its action
+  // starts and where its dismiss control sits. `action` selects the action the message offers
+  // and `dismiss` the close control; the defaults find a button or link, and a control whose
+  // accessible label says close or dismiss. The message is every text node outside those
+  // controls. `textToAction` is the px from the end of the message's line that the action sits
+  // on (or of its last line) to the action's start. `actionToDismiss` is the px from the action's
+  // end to the dismiss control's start. `dismissEnd` is the px from the dismiss control's end to
+  // the inside of the banner's end padding. `dismissTop` is the px from the dismiss control's top
+  // to the top of the message's first line. `wrapped` is true when the message takes more than
+  // one line.
+  const bannerRow = (
+    sel,
+    action = "button, a[href], [role=button]",
+    dismiss = "[aria-label*=close i], [aria-label*=dismiss i], [title*=close i], [title*=dismiss i]",
+  ) =>
+    all(sel).filter(shown).map((box) => {
+      const d = [...box.querySelectorAll(dismiss)].filter(shown).pop() || null;
+      const a = [...box.querySelectorAll(action)].filter((el) => shown(el) && el !== d && !(d && d.contains(el)) && !el.matches(dismiss))[0] || null;
+      const rects = [];
+      const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent.trim() || !shown(n.parentElement) || (a && a.contains(n)) || (d && d.contains(n))) continue;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        rects.push(...[...r.getClientRects()].filter((q) => q.width > 0 && q.height > 0));
+      }
+      if (!rects.length) throw new Error(`no message text inside ${label(box)}`);
+      const tops = [...new Set(rects.map((q) => Math.round(q.top)))].sort((x, y) => x - y);
+      const firstTop = Math.min(...rects.map((q) => q.top));
+      const ar = a && a.getBoundingClientRect();
+      const dr = d && d.getBoundingClientRect();
+      const onLine = ar ? rects.filter((q) => q.top < ar.bottom && q.bottom > ar.top) : [];
+      const lastTop = Math.max(...rects.map((q) => q.top));
+      const line = onLine.length ? onLine : rects.filter((q) => q.top >= lastTop - 1);
+      const textEnd = Math.max(...line.map((q) => q.right));
+      const s = getComputedStyle(box);
+      const b = box.getBoundingClientRect();
+      const innerRight = b.right - (parseFloat(s.borderRightWidth) || 0) - (parseFloat(s.paddingRight) || 0);
+      return {
+        banner: label(box),
+        action: a ? label(a) : null,
+        dismiss: d ? label(d) : null,
+        textToAction: ar ? half(ar.left - textEnd) : null,
+        actionToDismiss: ar && dr ? half(dr.left - ar.right) : null,
+        dismissEnd: dr ? half(innerRight - dr.right) : null,
+        dismissTop: dr ? half(dr.top - firstTop) : null,
+        wrapped: tops.length > 1 && tops[tops.length - 1] - tops[0] > 4,
+      };
+    });
+
+  // For each match that draws a box (a fill that differs from the background behind it, a
+  // border on all four sides, or a shadow), the gap from its text to the inside of its border on
+  // each side. The text box is the union of the inline boxes of its text nodes; for an input or
+  // select, whose text a script cannot measure, each gap is its padding. `min` is the smallest
+  // side gap the rule allows: a third of the font size, and never under 4px. `tight` is true
+  // when the left or right gap is under `min`. `narrow` is true when the text is one character
+  // and the box is narrower than it is tall. Matches that draw no box are left out.
+  const textInsets = (sel = "button, input, select, td, th, [class*=badge], [class*=chip], [class*=tag], [class*=pill], [class*=count]") =>
+    all(sel).filter(shown).flatMap((el) => {
+      const s = getComputedStyle(el);
+      const px = (v) => parseFloat(v) || 0;
+      const sides = ["Top", "Right", "Bottom", "Left"];
+      const full = sides.every((k) => px(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== "none");
+      const fill = rgba(s.backgroundColor)[3] > 0 && s.backgroundColor !== backgroundOf(el.parentElement || el);
+      if (!full && !fill && s.boxShadow === "none") return [];
+      const b = el.getBoundingClientRect();
+      const inner = {
+        top: b.top + px(s.borderTopWidth),
+        right: b.right - px(s.borderRightWidth),
+        bottom: b.bottom - px(s.borderBottomWidth),
+        left: b.left + px(s.borderLeftWidth),
+      };
+      const font = px(s.fontSize);
+      const min = Math.max(4, Math.round((font / 3) * 2) / 2);
+      let gap;
+      let text;
+      if (el.matches("input, select, textarea")) {
+        text = (el.matches("select") ? el.selectedOptions[0]?.text : el.value || el.placeholder || "").trim();
+        gap = { top: half(px(s.paddingTop)), right: half(px(s.paddingRight)), bottom: half(px(s.paddingBottom)), left: half(px(s.paddingLeft) + px(s.textIndent)) };
+      } else {
+        const rects = [];
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || !shown(n.parentElement)) continue;
+          const r = document.createRange();
+          r.selectNodeContents(n);
+          rects.push(...[...r.getClientRects()].filter((q) => q.width > 0 && q.height > 0));
+        }
+        if (!rects.length) return [];
+        text = (el.textContent || "").trim().replace(/\s+/g, " ");
+        const t = {
+          top: Math.min(...rects.map((q) => q.top)),
+          right: Math.max(...rects.map((q) => q.right)),
+          bottom: Math.max(...rects.map((q) => q.bottom)),
+          left: Math.min(...rects.map((q) => q.left)),
+        };
+        gap = { top: half(t.top - inner.top), right: half(inner.right - t.right), bottom: half(inner.bottom - t.bottom), left: half(t.left - inner.left) };
+      }
+      return [{
+        el: label(el),
+        font: half(font),
+        min,
+        gap,
+        tight: gap.left < min || gap.right < min,
+        narrow: [...text].length === 1 && b.width < b.height - 0.5,
+        size: { width: half(b.width), height: half(b.height) },
+      }];
+    });
+
+  // For each row (an option, or a list row whose main text can wrap), the vertical center of
+  // each leading mark and trailing control against the center of the first line of the main
+  // text, and against the center of the whole text block. `ctl` selects the marks and controls:
+  // checkboxes, radios, switches, avatars, images, buttons and menu triggers by default. Pass the
+  // element that draws the box when a native input is hidden, and add `a[href]` for a trailing
+  // link (the default leaves links out, so a link inside the text stays text). A matched element
+  // inside another matched element counts once, and one under 4px is skipped. The main text is
+  // every text node in the row outside the matched elements, or inside `text` when it is given.
+  // A line is a group of text boxes that overlap on the vertical axis; `lines` counts them. For
+  // each element, `off` is its center minus the first line's center, and `offBlock` its center
+  // minus the text block's center. The row's `off` is the largest `off` of its elements by size.
+  const firstLine = (
+    sel,
+    ctl = "input[type=checkbox], input[type=radio], [role=checkbox], [role=radio], [role=switch], [class*=avatar], img, button, [role=button], [aria-haspopup]",
+    text = null,
+  ) =>
+    all(sel).filter(shown).map((row) => {
+      const found = [...row.querySelectorAll(ctl)].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return shown(el) && r.width >= 4 && r.height >= 4;
+      });
+      const ctls = found.filter((el) => !found.some((o) => o !== el && o.contains(el)));
+      if (!ctls.length) throw new Error(`no visible ${ctl} of 4px or more inside ${label(row)}; pass the element that draws it`);
+      const roots = text ? [...row.querySelectorAll(text)].filter(shown) : [row];
+      if (!roots.length) throw new Error(`no element matches ${text} inside ${label(row)}`);
+      const rects = [];
+      roots.forEach((root) => {
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || ctls.some((c) => c.contains(n)) || !shown(n.parentElement)) continue;
+          const r = document.createRange();
+          r.selectNodeContents(n);
+          rects.push(...[...r.getClientRects()].filter((q) => q.width > 0 && q.height > 0));
+        }
+      });
+      if (!rects.length) throw new Error(`no main text beside the controls inside ${label(row)}`);
+      rects.sort((a, b) => a.top - b.top);
+      const lines = [];
+      for (const q of rects) {
+        const line = lines.find((l) => q.top < l.bottom && q.bottom > l.top);
+        if (line) {
+          line.top = Math.min(line.top, q.top);
+          line.bottom = Math.max(line.bottom, q.bottom);
+        } else lines.push({ top: q.top, bottom: q.bottom });
+      }
+      lines.sort((a, b) => a.top - b.top);
+      const first = lines[0];
+      const lineMid = (first.top + first.bottom) / 2;
+      const blockMid = (first.top + lines[lines.length - 1].bottom) / 2;
+      const controls = ctls.map((c) => {
+        const cr = c.getBoundingClientRect();
+        const mid = cr.top + cr.height / 2;
+        return { control: label(c), off: half(mid - lineMid), offBlock: half(mid - blockMid) };
+      });
+      return {
+        row: label(row),
+        lines: lines.length,
+        off: controls.reduce((a, c) => (Math.abs(c.off) > Math.abs(a) ? c.off : a), 0),
+        controls,
+      };
     });
 
   // For each row, its text elements grouped by font size, leaving out the row's title, and the
@@ -966,6 +1440,125 @@
     }
   };
 
+  // For each segmented control in a horizontal row, what draws each segment's own edge and each
+  // boundary between two neighbors. `seg` selects the segments (default: the control's
+  // children); pass the element that paints, such as the span inside a label. A child with no
+  // text and no icon that is 4px wide or less counts as a separator, not a segment. Colors are
+  // compared with the control's own background: a fill counts at a contrast ratio of 1.08 or
+  // more, and a border, a pseudo-element divider or a separator at 1.25 or more. A
+  // semi-transparent color is blended over that background first. A segment is `own` when its
+  // fill, its border on all four sides or its shadow counts. A boundary is `drawn` when a border
+  // on the side the two segments share, a `::before` or `::after` of either segment, a separator
+  // between them, or the `own` edge of either segment counts. `countable` is true when every
+  // boundary is drawn. `labelGap` is the px between the two labels' text. `sizing` is "equal"
+  // when the widths differ by 1px or less, "label" when the space around each label differs by
+  // 2px or less, and "mixed" otherwise.
+  const segments = (sel, seg = ":scope > *") => {
+    const FILL = 1.08;
+    const LINE = 1.25;
+    const px = (v) => parseFloat(v) || 0;
+    const over = (c, bg) => {
+      const [r, g, b, a] = rgba(c);
+      if (a >= 1) return `rgb(${r}, ${g}, ${b})`;
+      const [br, bgr, bb] = rgba(bg);
+      const mix = (f, s) => Math.round(f * a + s * (1 - a));
+      return `rgb(${mix(r, br)}, ${mix(g, bgr)}, ${mix(b, bb)})`;
+    };
+    const ratio = (c, bg) => (c && rgba(c)[3] > 0 ? contrast(over(c, bg), bg) : null);
+    const side = (s, k, bg) =>
+      px(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== "none" ? ratio(s[`border${k}Color`], bg) : null;
+    const pseudo = (el, which, bg) => {
+      const s = getComputedStyle(el, which);
+      if (s.content === "none" || s.display === "none" || s.visibility === "hidden" || px(s.opacity) === 0) return null;
+      const found = [ratio(s.backgroundColor, bg), side(s, "Left", bg), side(s, "Right", bg)].filter((v) => v !== null);
+      return found.length ? Math.max(...found) : null;
+    };
+    const textBox = (el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const rects = [...r.getClientRects()].filter((q) => q.width > 0);
+      if (!rects.length) return null;
+      return { left: Math.min(...rects.map((q) => q.left)), right: Math.max(...rects.map((q) => q.right)) };
+    };
+    const on = "[aria-checked=true], [aria-selected=true], [aria-pressed=true], [aria-current]:not([aria-current=false]), :checked";
+    const picked = (el) => el.matches(on) || !!el.querySelector(on);
+    return all(sel).filter(shown).map((box) => {
+      const surface = backgroundOf(box);
+      const outside = backgroundOf(box.parentElement || box);
+      const bs = getComputedStyle(box);
+      const kids = [...box.querySelectorAll(seg)].filter(shown);
+      const isSep = (el) => !(el.textContent || "").trim() && !el.querySelector("svg, img") && el.getBoundingClientRect().width <= 4;
+      const seps = kids.filter(isSep);
+      const segs = kids.filter((el) => !isSep(el));
+      if (segs.length < 2) throw new Error(`${seg} matches fewer than 2 segments inside ${label(box)}`);
+      const rows = segs.map((el) => {
+        const s = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        const t = textBox(el);
+        const fill = ratio(s.backgroundColor, surface);
+        const sides = ["Top", "Right", "Bottom", "Left"].map((k) => side(s, k, surface));
+        const border = sides.every((v) => v !== null) ? Math.min(...sides) : null;
+        const shadow = s.boxShadow !== "none";
+        return {
+          el,
+          r,
+          t,
+          s,
+          out: {
+            el: label(el),
+            selected: picked(el),
+            fill,
+            border,
+            shadow,
+            own: (fill !== null && fill >= FILL) || (border !== null && border >= LINE) || shadow,
+            width: half(r.width),
+            pad: t ? half(r.width - (t.right - t.left)) : null,
+          },
+        };
+      });
+      const boundaries = rows.slice(1).map((b, i) => {
+        const a = rows[i];
+        const by = [];
+        const add = (what, v) => {
+          if (v !== null && v >= LINE) by.push(`${what} ${v}`);
+        };
+        add("right border of first", side(a.s, "Right", surface));
+        add("left border of second", side(b.s, "Left", surface));
+        ["::before", "::after"].forEach((w) => {
+          add(`${w} of first`, pseudo(a.el, w, surface));
+          add(`${w} of second`, pseudo(b.el, w, surface));
+        });
+        seps.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const mid = r.left + r.width / 2;
+          if (mid >= a.r.right - 2 && mid <= b.r.left + 2) add("separator", ratio(getComputedStyle(el).backgroundColor, surface));
+        });
+        if (a.out.own) by.push("own edge of first");
+        if (b.out.own) by.push("own edge of second");
+        return {
+          between: [a.out.el, b.out.el],
+          by,
+          drawn: by.length > 0,
+          labelGap: a.t && b.t ? half(b.t.left - a.t.right) : null,
+        };
+      });
+      const widths = rows.map((r) => r.out.width);
+      const pads = rows.map((r) => r.out.pad).filter((v) => v !== null);
+      const spread = (xs) => (xs.length ? Math.max(...xs) - Math.min(...xs) : 0);
+      const boxSides = ["Top", "Right", "Bottom", "Left"].map((k) => side(bs, k, outside));
+      const boxFill = ratio(bs.backgroundColor, outside);
+      return {
+        control: label(box),
+        surface,
+        edge: (boxSides.every((v) => v !== null) && Math.min(...boxSides) >= LINE) || (boxFill !== null && boxFill >= FILL) || bs.boxShadow !== "none",
+        countable: boundaries.every((b) => b.drawn),
+        sizing: spread(widths) <= 1 ? "equal" : pads.length === rows.length && spread(pads) <= 2 ? "label" : "mixed",
+        segments: rows.map((r) => r.out),
+        boundaries,
+      };
+    });
+  };
+
   // For each container (a menu, popover or panel), the left x where each section's heading text
   // starts, the left and right x of its first control, and whether that control sits on the
   // heading's row. `x` holds the most common heading start (`head`), the most common left x of
@@ -1024,12 +1617,42 @@
       return { container: label(box), x, sections: rows, off: off.map((r) => r.section) };
     });
 
+  // For each notification row, digest line or message (`sel`), its text and the link it opens:
+  // the row itself when it is a link, or the first link inside it. `target` is "none" (no
+  // link, an empty href or "#"), "root" (the app's home path "/"), "self" (the page the list is
+  // on) or "page". `path` is the link's path, query and hash, or its full URL on another origin.
+  // `named` says whether the row's text holds an id from the path (PC-1074 for
+  // /requests/PC-1074) or a word of one of its other segments, with a plural "s" dropped
+  // ("health" for /health, "notification" for /settings/notifications).
+  const notificationTargets = (sel) =>
+    all(sel).filter(shown).map((row) => {
+      const a = row.matches("a[href]") ? row : row.querySelector("a[href]");
+      const text = (row.innerText || row.textContent || "").trim().replace(/\s+/g, " ");
+      const raw = a ? a.getAttribute("href").trim() : "";
+      if (!a || raw === "" || raw === "#") return { el: label(row), text: text.slice(0, 100), target: "none", path: raw || null, named: false };
+      const url = new URL(a.href, location.href);
+      const path = url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
+      const target = url.origin !== location.origin ? "page"
+        : url.pathname.replace(/\/+$/, "") === "" && !url.search && !url.hash ? "root"
+        : url.pathname === location.pathname && url.search === location.search && !url.hash ? "self"
+        : "page";
+      const isId = (seg) => /\d/.test(seg) && !/^[a-z]+$/i.test(seg) || /^[0-9a-f-]{16,}$/i.test(seg);
+      const segs = url.pathname.split("/").filter(Boolean).map((seg) => decodeURIComponent(seg).toLowerCase());
+      const ids = segs.filter(isId);
+      const words = segs.filter((seg) => !isId(seg)).flatMap((seg) => seg.split(/[-_.]+/))
+        .filter((w) => w.length > 2).map((w) => (w.length > 4 ? w.replace(/s$/, "") : w));
+      const lower = text.toLowerCase();
+      const named = ids.some((id) => lower.includes(id)) || words.some((w) => lower.includes(w));
+      return { el: label(row), text: text.slice(0, 100), target, path, named };
+    });
+
   Object.assign(window, {
     label, rightEdges, insets, gaps, overflowing, smallTargets, heights, overlaps,
     snapshot, moved, nestedBoxes, edgeDividers, strayCorners, contrast, backgroundOf, textContrast, layoutShift, clippedText, feedback,
     wideBlocks, rowSpread, lineChars, orphanSeparators, endEdges, contentSlack, describedOptions, ellipsisTriggers, overhang, unlinkedMentions, lookalikes, groupGaps, underHeaders, avoidableWraps,
     startEdges, unlinkedResources, externalLinks, overflowOnOpen, progressStack, loneIconRows, inlineGaps, openOverlays, shortcutTakeovers, popupFit, rowControls,
-    rowTypeSteps, menuHighlight, centered, sectionStarts,
+    rowTypeSteps, menuHighlight, centered, sectionStarts, stepRail, segments, firstLine, textInsets, bannerRow, surfaceLook, markOnlyRows, touchTargets,
+    linkMarks, rawMarkdown, openedGap, notificationTargets,
   });
-  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts";
+  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets";
 })();

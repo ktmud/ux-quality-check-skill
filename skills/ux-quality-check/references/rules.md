@@ -40,6 +40,7 @@ on keyboard focus, and selected next to hovered.
 | | [`progress-visible-elsewhere`](#progress-visible-elsewhere) | Background work shows progress on every view | write |
 | | [`work-reports-where-it-started`](#work-reports-where-it-started) | A control that starts background work shows its running state, its result or its failure in the same card | write, data, copy |
 | | [`one-progress-per-region`](#one-progress-per-region) | A region shows one progress indicator, and an item one "n of m" counter | write, data, list |
+| | [`run-steps-one-timeline`](#run-steps-one-timeline) | The steps of one run show as one timeline joined by a rail, not as separate cards | list, data, layout |
 | | [`progress-shows-motion`](#progress-shows-motion) | A bar, step or Running badge for work that runs or waits in a queue moves; a step that waits on the user or has stopped does not, and has no still gradient | data, style |
 | | [`keep-user-input`](#keep-user-input) | Typed input survives failures and view changes | form |
 | | [`disabled-says-why`](#disabled-says-why) | A blocked action says why | write, form |
@@ -54,7 +55,7 @@ on keyboard focus, and selected next to hovered.
 | | [`undo-only-without-way-back`](#undo-only-without-way-back) | Undo shows only where there is no way back or it stops an effect before it leaves; a change through a visible control highlights in place instead | write, control |
 | | [`errors-lead-to-fix`](#errors-lead-to-fix) | An error names what failed and leads to the fix | write, data, form |
 | | [`long-work-can-stop`](#long-work-can-stop) | A long run can be stopped and keeps its partial results | write |
-| | [`no-dead-end-states`](#no-dead-end-states) | A finished, stopped or failed item says who has it and what to do next | write, data, route |
+| | [`no-dead-end-states`](#no-dead-end-states) | A finished, stopped or failed item says who has it and what to do next, and an automated decision shows its reason and a person's next step on the same surface | write, data, route, copy |
 | | [`controls-follow-status`](#controls-follow-status) | Controls for an earlier status go away when the status moves on | control, data |
 | Layout and spacing | [`consistent-gutters`](#consistent-gutters) | Blocks in a content area share its side insets | layout |
 | | [`same-page-frame`](#same-page-frame) | Sibling pages share one frame | route, layout |
@@ -67,11 +68,13 @@ on keyboard focus, and selected next to hovered.
 | | [`tone-matches-severity`](#tone-matches-severity) | A callout's colour matches what happened: a to-do is neutral, a failure is red | style, copy, layout |
 | | [`row-controls-share-edge`](#row-controls-share-edge) | The controls in a list share one end edge and size to their content | list, layout, control, overlay |
 | | [`prose-cap-on-prose-only`](#prose-cap-on-prose-only) | A prose width cap applies to running text only, and a header's trailing control sits at its container's edge | layout, overlay, style |
+| | [`banner-action-follows-text`](#banner-action-follows-text) | A banner's action sits right after its message, and its dismiss control sits at the row's end | layout, control |
 | | [`buttons-fit-their-label`](#buttons-fit-their-label) | On desktop widths an action button sizes to its label; full width only on a phone or in an option card | control, layout |
 | | [`one-row-one-height`](#one-row-one-height) | Chips, menus and buttons on one line share one height and one vertical centre | control, layout, style |
 | | [`helper-does-not-size-control`](#helper-does-not-size-control) | A control keeps its own width and its row's centre line, whatever helper text sits under it; the helper goes on its own line | form, control, layout |
 | | [`moving-part-centered`](#moving-part-centered) | A switch knob or slider thumb sits at its track's center in every state | control, style, layout |
-| | [`no-cramped-controls`](#no-cramped-controls) | Controls and boxed items have room between them, and each page section keeps the section gap from the one before it | layout, list, control |
+| | [`no-cramped-controls`](#no-cramped-controls) | Controls and boxed items have room between them, each page section keeps the section gap from the one before it, and a form that opens in place under an item keeps the group's gap from that item | layout, list, control, form |
+| | [`text-clears-its-box`](#text-clears-its-box) | Text inside a drawn box keeps inner padding on every side, a one-character box is at least as wide as it is tall, and one kind of box uses one padding | style, control, data |
 | | [`text-fits`](#text-fits) | Each text wraps or truncates by its kind | layout, copy, list |
 | | [`no-horizontal-overflow`](#no-horizontal-overflow) | Nothing scrolls sideways by accident | layout |
 | | [`fits-the-viewport`](#fits-the-viewport) | The main area fits the space below the fixed bars | layout |
@@ -87,18 +90,20 @@ on keyboard focus, and selected next to hovered.
 | | [`mobile-layout`](#mobile-layout) | Phone widths get their own layout | layout, route |
 | | [`tablet-layout`](#tablet-layout) | Between phone and desktop, each column keeps room for its content | layout, list |
 | | [`wide-layout`](#wide-layout) | Wide screens keep forms, text and feedback at a readable width | layout, route |
-| | [`targets-and-shift`](#targets-and-shift) | Hit targets are big enough and late content does not move the page | layout, data, control |
-| Controls and icons | [`icon-matches-action`](#icon-matches-action) | An icon's look matches its action | control |
+| | [`targets-and-shift`](#targets-and-shift) | Hit targets are big enough, a touch target grows the hit area and not the drawn box, and late content does not move the page | layout, data, control |
+| Controls and icons | [`icon-matches-action`](#icon-matches-action) | An icon's look matches its action, and an external-link mark appears only on a link that opens a new tab | control |
 | | [`no-decorative-icons`](#no-decorative-icons) | Icons carry meaning, not decoration | control |
-| | [`no-lone-icon-row`](#no-lone-icon-row) | An icon-only control shares a row with its nearest sibling control | control, layout |
+| | [`no-lone-icon-row`](#no-lone-icon-row) | An icon-only control shares a row with its nearest sibling control, and status badges share a row with the first content line | control, layout |
 | | [`no-dead-controls`](#no-dead-controls) | Every visible control and badge does what it shows | control |
 | | [`context-scoped-actions`](#context-scoped-actions) | An action on an entity's page acts on that entity | control, route |
 | | [`cta-lands-on-the-action`](#cta-lands-on-the-action) | A call to action does its action in one press; it never moves to another control that does it | control, route |
 | | [`one-control-per-concept`](#one-control-per-concept) | One control per concept, one trigger per action | control, form |
-| | [`one-surface-per-action-kind`](#one-surface-per-action-kind) | Actions of one kind open the same surface: an action that asks first opens a dialog wherever its button sits | control, overlay, write |
+| | [`one-surface-per-action-kind`](#one-surface-per-action-kind) | Actions of one kind open the same surface: an action that asks first opens a dialog wherever its button sits, and every menu, popover and dropdown panel shares one surface look | control, overlay, write, style |
 | | [`no-single-item-menu`](#no-single-item-menu) | A menu holds two or more actions; a single action is its own button | control, overlay |
 | | [`one-highlighted-menu-item`](#one-highlighted-menu-item) | A menu highlights one item at a time, rings keyboard focus only, keeps a gap between items and shows its fill in every theme | overlay, control, style |
 | | [`one-selection-system`](#one-selection-system) | Selection controls follow one system | control, form |
+| | [`segments-show-their-edges`](#segments-show-their-edges) | Each segment of a segmented control shows its boundary at rest, segments share one width or size to their labels, labels never touch, and the control does not stretch to its container | control, style, layout |
+| | [`control-on-first-line`](#control-on-first-line) | In a row whose main text can wrap or carry a description, each leading mark and trailing control centers on the main text's first line | control, style, form, list |
 | | [`control-fits-the-data`](#control-fits-the-data) | A form input matches the kind of value it takes | form |
 | | [`select-shows-value-only`](#select-shows-value-only) | A closed select shows the value, and the menu shows each option's description | form, control |
 | | [`inline-choice-in-popover`](#inline-choice-in-popover) | A choice inside running text shows its value only, and its options open in a popover | form, control, copy |
@@ -119,15 +124,18 @@ on keyboard focus, and selected next to hovered.
 | | [`picker-names-scope`](#picker-names-scope) | A people or entity picker names where it searches | form, copy |
 | | [`safe-traceable-defaults`](#safe-traceable-defaults) | Defaults are valid, safe and explainable | form |
 | | [`evidence-matches-input`](#evidence-matches-input) | A suggestion's reason cites a fact the user gave | form, copy |
+| | [`facts-beside-their-input`](#facts-beside-their-input) | The facts that decided an automated choice sit beside the input they came from, not in a separate panel | copy, form, layout |
 | | [`found-lists-take-additions`](#found-lists-take-additions) | A list the app filled has an add control that searches the full set | form, list |
 | | [`same-data-same-view`](#same-data-same-view) | The same data looks the same everywhere | data, route |
+| | [`posted-text-matches-preview`](#posted-text-matches-preview) | Text written in a Markdown composer renders through its Preview's renderer everywhere it shows later | copy, data, form |
 | | [`references-link-out`](#references-link-out) | References to other entities, tools and resources link to their source | copy, data |
 | | [`filters-show-state`](#filters-show-state) | An active filter shows, clears and drives every count | list, data |
 | | [`chart-legibility`](#chart-legibility) | Chart labels and tooltips never cover data or controls | chart |
 | | [`ai-mark`](#ai-mark) | AI-written content carries an AI mark | copy |
 | Navigation | [`navigation-keeps-place`](#navigation-keeps-place) | Back, reload and links keep the reader's place, and every mode has a way out | route |
 | | [`overlays-close-on-navigation`](#overlays-close-on-navigation) | A panel, drawer or popover that a page opened closes when the user goes to another page | overlay, route |
-| | [`one-entry-point`](#one-entry-point) | A menu holds no entry that the navigation or a page already offers | overlay, route |
+| | [`one-entry-point`](#one-entry-point) | A menu holds navigation and actions, and no entry that the navigation or a page already offers; per-person settings live on a settings page | overlay, route, form |
+| | [`notification-opens`](#notification-opens) | A notification links to the thing it is about, and its text names that thing | list, copy, route |
 | | [`page-titles`](#page-titles) | Each page sets its own document title | route |
 | | [`section-permalinks`](#section-permalinks) | Each section of a long document has a permalink | route, copy |
 | Visual system | [`type-tokens`](#type-tokens) | Type and weight come from tokens | style |
@@ -180,8 +188,10 @@ file again after each load or navigation.
 | `startEdges(sel)` | For each left-aligned child of a match, its offset from the left edge of a wider sibling above it, and whether equal side margins center it while its siblings start at the parent's edge |
 | `unlinkedResources(sel)` | Ticket keys, PR references, file names and "Read from …" text outside any link |
 | `externalLinks(sel)` | Each link to another origin, with whether it opens a new tab, carries `rel="noopener"`, shows a mark and names the new tab in its accessible name |
+| `linkMarks(sel)` | Each link, of any origin, that shows an external-link mark (an icon named external, open-in-new, launch or arrow-up-right, a `↗` or `⧉`, or "new tab" text), with `newTab`, `sameOrigin`, the name that `matched`, and `finding`: the link opens in the same tab |
 | `overflowOnOpen(sel)` | The ancestors of opened content that end above the content's bottom and do not grow, or that clip it with no scroll |
 | `progressStack(sel)` | The progress indicators in each match (progress bars, step lists, rows of 3 or more equal segments) with the gap between each pair, and the "n of m" counters in each card |
+| `stepRail(sel, item)` | For each step list, `rail`: whether lines 4px wide or less, or one-sided borders, cover at least half the height from the first step to the last; the `railParts` found; the steps in `boxed` that draw their own border, shadow or fill; and the `gaps` between steps. `item` selects the steps (default: the list's children) |
 | `loneIconRows(sel)` | Rows wider than about 120px whose only content is one icon-only control under about 40px wide |
 | `inlineGaps(sel, min)` | For each text block, its box, the inline children hidden with `visibility` or `opacity` that still take space, and the blank gaps wider than `min` px (default 12) between words on one line |
 | `openOverlays(sel)` | The URL, the visible dialogs, popovers, drawers, sheets and side panels, the focused element, and `focusOnBody: true` when focus is on `<body>` |
@@ -194,7 +204,17 @@ file again after each load or navigation.
 | `rowTypeSteps(sel, title)` | For each row, its text elements grouped by font size (the title selector left out, headings by default), the `spread` between the largest and smallest size, and each inline icon's size, its label's font size and `over`: how far the icon is larger |
 | `menuHighlight(menu, item)` | The menu's surface color, the items in `lit` (a fill with a contrast `ratio` above 1.02 against the surface, or a ring), and for each item its fill, its contrast `ratio` against the surface, its `ring`, and whether it is `focused` or `hovered` |
 | `centered(sel, part)` | For each track, its state (`on` or `off`), the size of the track and of its moving part, `offCenter`: the offset of the part's center from the track's center on the cross axis, the `insets` from the part to each side, and `spread`: the largest difference between the two cross-axis insets and, for a part inside the track (a switch), the inset at the nearer end; for a part that overhangs the track (a slider thumb), the difference between the two cross-axis insets alone. `part` is a selector inside the track, or `"::after"` (the default) or `"::before"` for an absolutely positioned pseudo-element; it reads the pseudo-element's `transform` and `translate`, and throws for a static one. `state` reads the track, an input inside it, the input just before it, or its label's input. It turns transitions off while it measures |
+| `segments(sel, seg)` | For each segmented control, `countable`: whether every boundary between two neighbors is drawn; `boundaries`: for each pair, what draws it (`by`), `drawn` and `labelGap`, the px between the two labels' text; `segments`: for each one, `selected`, its `fill` and `border` contrast against the control's background, `shadow`, `own` (it draws its own edge), `width` and `pad`, the width around its label; `sizing`: `"equal"`, `"label"` or `"mixed"`; and `edge`: whether the control draws its own outline or fill. `seg` selects the segments (default: the control's children). A fill counts at a ratio of 1.08, a line at 1.25 |
+| `firstLine(sel, ctl, text)` | For each row (an option, or a list row whose main text can wrap), `lines`: the number of lines of main text; `controls`: for each leading mark and trailing control, `off`, its vertical center minus the center of the main text's first line, and `offBlock`, its center minus the center of the whole text block; and `off`: the largest `off` in the row. `ctl` selects the marks and controls (checkboxes, radios, switches, avatars, images, buttons and menu triggers by default; add `a[href]` for a trailing link). `text` selects the main text (default: all text outside `ctl`) |
+| `textInsets(sel)` | For each match that draws a box (a fill that differs from the background behind it, a border on all four sides, or a shadow), `gap`: the px from its text to the inside of its border on each side (for an input or select, its padding); `min`: a third of the font size, and never under 4px; `tight`: the left or right gap is under `min`; `narrow`: one character of text in a box narrower than it is tall; and `size`. The default selector names buttons, inputs, selects, table cells, badges, chips, tags, pills and counts. Matches that draw no box are left out |
+| `bannerRow(sel, action, dismiss)` | For each banner, notice, toast or inline alert: `textToAction`, the px from the end of the message's line to the action's start (negative when the action starts a new line); `actionToDismiss`, the px from the action's end to the dismiss control's start; `dismissEnd`, the px from the dismiss control's end to the inside of the banner's end padding; `dismissTop`, the px from the dismiss control's top to the top of the message's first line; and `wrapped`, whether the message takes more than one line. `action` and `dismiss` select the two controls; the default dismiss selector finds an `aria-label` or `title` that says close or dismiss |
+| `surfaceLook(sel)` | For each visible menu, popover or dropdown panel: its `border`, `radius`, `shadow`, `background` and `padding`, and in `deco` each `::before` and `::after` that draws something (content, background, borders, size, top and left). Run it on each surface while it is open and compare the entries |
+| `markOnlyRows(sel, mark, minRow, maxFill)` | Rows wider than `minRow` px (default 120) whose shown children all match `mark` (badges, pills, status chips, tags and icons by default) and fill under `maxFill` of the row's width (default 0.5), with each row's marks, `rowWidth`, `fill`, `height` and `next`: the gap to the next shown sibling |
+| `touchTargets(sel, main)` | `targets`: for each match, `interactive`, `main` (an interactive match that also matches `main`, the main touch controls), `under24` (hit area under 24px on an axis and a 24px circle on its center reaches another target), `under44main` (a main control with a hit area under 44px on an axis), `drawn` (the width and height of the element, or of the largest element inside it, that draws a border, fill or shadow), `need` (the height of its text lines or tallest child) and `hit` (its box plus an absolutely positioned `::before` or `::after` on a positioned element); the lists `under24` and `under44main`; `overlaps`: pairs of interactive matches whose hit areas intersect. The default selector names controls, badges, pills, tags and chips |
 | `sectionStarts(sel, section, head, ctl)` | For each container, `x`: the most common heading start (`head`), the most common left x of the controls stacked under their heading (`stacked`) and the most common right x of the controls on their heading's row (`inline`). For each section, the left x of its heading text, the left and right x of its first control, and `inline`: whether that control sits on the heading's row. `off` lists the sections whose heading or control is more than 1px from the common value of its own kind, or whose `inline` differs from most sections |
+| `rawMarkdown(sel)` | Visible text outside `pre`, `code`, inputs and editors that still shows Markdown syntax: `kind` (`bold`, `code`, `link`, `heading` or `task`) and the `text` that matched |
+| `openedGap(opened, item)` | For each control or form opened in place under an item: the `item` it opens under, `textGap` (px from the item's last text line to the opened element's top), `boxGap` (px from the item's box, when the item does not contain it) and `listGap` (the most common gap between the items) |
+| `notificationTargets(sel)` | For each notification row, digest line or message: its `text`, the `path` of the link it opens, `target` (`none` for no link, an empty href or `#`; `root` for the app's home path; `self` for the page the list is on; `page` otherwise) and `named`: whether the text holds an id from the path, or a word of one of its other segments with a plural "s" dropped |
 | `feedback()` | One entry per visible feedback surface: status and alert regions, live regions and toasts that hold text (with `undo: true` when an Undo sits inside), and each Undo control outside them |
 
 A selector that matches nothing throws an error that names it. Fix the selector, because an empty
@@ -445,6 +465,44 @@ say a retry count once in words.
 **Not a finding.** Two indicators for two independent items, such as two uploads in one list,
 each on its own row. A step indicator in a wizard header and a progress bar for an upload inside
 the step, when the upload is the step's content.
+
+### run-steps-one-timeline
+
+**Rule.** The steps of one run (an agent run, a pipeline, a deploy, an import) show as one
+timeline: a vertical list in time order, with one rail that runs through a marker for each step.
+Each step is one row with its marker (done, current, waiting or failed), its name, a short result
+and its time. A step's detail opens inline under its row, and the rail continues past it. The
+steps do not show as separate cards, each with its own border, header and actions, with gaps
+between them.
+
+[`one-row-per-item-kind`](#one-row-per-item-kind) covers the cards for separate pieces of one
+actor's work, such as a run, its questions and its finished document. This rule covers the steps
+inside one run. In [`one-progress-per-region`](#one-progress-per-region), the timeline counts as
+the run's task list, not as a second progress indicator.
+
+**Why.** Separate cards read as separate items. The user cannot see that the steps belong to one
+run, in what order they ran, or which one runs now, so they compare the times to find the order.
+A rail with a marker per step shows the order and the current step at a glance.
+
+**Check in code.** Find each component that renders the steps of a run (a `steps`, `events` or
+`phases` array). A step rendered as a card component with its own border or shadow is a finding.
+So is a set of step siblings with a gap between them and no rail. Check that the markers come
+from one status map, and that the list sorts the steps by their start time.
+
+**Check in the browser.** Open a run with three or more steps, one of them current. Run
+`stepRail(sel)` on the step list, with `item` set when the steps are not the list's children. A
+result with `rail: false` is a finding, and so is a step in `boxed`. Read the times in order.
+Open a step's detail, run `stepRail` again, and check that the detail sits under its row and
+`rail` stays `true`. Do the same at 390px.
+
+**Fix.** Render the steps as one list with a rail: a 2px line from the first marker to the
+last, drawn by the list's `::before` or by each row's left border. Take each marker from the
+status map. Remove each step's border, shadow and fill. Put the run's actions in one row, in the
+run's header or after the last step.
+
+**Not a finding.** A run with one step, which shows one row. Two runs of the same work, such as a
+first try and a retry, each with its own timeline. A horizontal stepper in a wizard header, which
+`one-progress-per-region` covers.
 
 ### keep-user-input
 
@@ -829,26 +887,43 @@ An action that creates an object (filing a request, creating a ticket, opening a
 button that opens the new object, such as "Go to the ask", styled as the state's main action. A
 small link on the object's key is not enough on its own.
 
-A state that an agent or an automatic rule chose, such as triage closing an item as a duplicate,
-shows why on the item: what it matched, with a link, and the rule or reason. The activity line
-for that change carries the same reason. A label such as "Closed" or "Duplicate" alone fails,
-even when a header sentence elsewhere names the match.
+A decision that an agent or an automatic rule made shows its reason and the next step a person
+takes, on the same surface as the decision: the card, row or header that shows the result. This
+holds for every decision, not only a final state: a team picked, a size or a priority suggested,
+an item closed as a duplicate, a request sent to a person. The reason says what the decision
+matched, with a link, and the rule or fact behind it. It shows in one short line beside the
+decision, or in a toggletip on the decision's chip ([`short-help-text`](#short-help-text)). The
+next step is a control beside the decision that says what it does ("Change team", "Reopen"), or
+a line that names who acts next. It is not a "Next: …" line above the page's content
+([`no-summary-before-content`](#no-summary-before-content)). The activity line for the decision
+carries the same reason. A label such as "Closed" or "Duplicate" alone fails, even when a header
+sentence elsewhere names the match. So does a reason or a next step that shows only on another
+tab, in a separate panel or in the activity log. The facts that came from the user's own input
+sit beside that input ([`facts-beside-their-input`](#facts-beside-their-input)).
 
 `no-dead-controls` covers a way out of a screen. This rule covers the way forward from a state.
 
 **Why.** A view with no action after a state change leaves the user to guess whether the work
-is done, who owns it, and where to go next.
+is done, who owns it, and where to go next. A decision with no reason looks arbitrary, so the
+user cannot tell whether to accept it or correct it. When the reason or the next step sits in
+another panel, the user acts before they find it.
 
 **Check in code.** List the states of the item (an enum, a `status` field). For each terminal
 or stopped state, read what the view renders. A branch that renders only a status label, or
-nothing, fails. For each state an agent or rule can set, read the event it writes: an event
-with no reason field, or a view that drops it, fails.
+nothing, fails. For each decision an agent or rule can make, read the event it writes: an event
+with no reason field, or a view that drops it, fails. Then find the component that renders the
+decision. A reason or a next-step control that renders only in another component (a side panel,
+a details tab, the activity log) fails.
 
 **Check in the browser.** Put an item in each terminal and stopped state, and read the view.
-Report each state with no owner text or no enabled action.
+Report each state with no owner text or no enabled action. Then make each kind of automated
+decision on a test item, and read the card, row or header that shows it. A decision with no
+reason or no next step on that surface is a finding.
 
 **Fix.** Render the owner and the next action for each state: the primary action of the new
-owner, or a link to where the work continues.
+owner, or a link to where the work continues. For an automated decision, render the reason line
+or the chip's toggletip, and the control that changes the decision, in the component that shows
+the decision.
 
 **Not a finding.** A state with no action the user can take, such as a closed record
 they cannot reopen, needs owner text and a way out, not a new button. Do not add an action that
@@ -987,15 +1062,19 @@ their footers. For a block under a box, exempt it from the broad width rule, or 
 `margin-left: 0` so it starts at the box's edge.
 
 **Not a finding.** A block with centered text, such as an empty state under a card. A block that is
-indented to show that it belongs to the item above it, such as a reply or a nested list.
+indented to show that it belongs to the item above it, such as a reply or a nested list. A
+leading mark or trailing control beside main text of two or more lines, with `align-items:
+flex-start`: it sits on the text's first line
+([`control-on-first-line`](#control-on-first-line)). A row whose text is one line still centers
+its items.
 
 ### one-alignment-per-container
 
 **Rule.** In one menu, popover or panel, every section uses one alignment. Each section's heading
 and its first control start at one left x, within 1px. Every section stacks its control under its
 heading, or every section puts its control on the heading's row. A section that centers its
-heading or its control while the other sections start at the left is a defect, such as a Theme
-section in an account menu. So is a section that puts its control on the heading's row while the
+heading or its control while the other sections start at the left is a defect, such as a Status
+section in a filter panel. So is a section that puts its control on the heading's row while the
 other sections stack.
 
 **Why.** The eye reads a menu down one left edge. A section that starts at another x, or uses
@@ -1198,6 +1277,46 @@ control more than 2px from the panel's content edge is a finding.
 **Fix.** Make the header a `<header>` or `<div>`, because a row with controls is not a paragraph.
 Scope the prose cap to the text column (`.prose p`), or set `max-width: none` on the row.
 
+### banner-action-follows-text
+
+**Rule.** In a banner, notice, toast or inline alert, the action that the message offers ("Learn
+more", "Open settings", "Retry") sits right after the message, with the row's normal inline gap.
+The dismiss control sits at the row's end, at the banner's end padding. When the message wraps,
+the dismiss control stays at the top end, on the first line's row, and the action follows the end
+of the message. Spare width goes between the action and the dismiss control, never between the
+message and its action.
+
+**Why.** The action continues the sentence: the reader finishes the message and looks for what to
+do next at the point where the text ends. An action pushed to the far end leaves a wide gap after
+the text, so the reader must cross the banner to find it, and the action reads as a control that
+belongs to the dismiss control or to the page. Next to the ✕, the action is also easy to press by
+mistake instead of the dismiss control, or the reverse.
+
+**Check in code.** Find each banner, notice, toast and inline alert. A message with `flex: 1` (or
+`flex-grow`, or `width: 100%`) before the action is a finding, because it pushes the action to the
+end. So is `margin-left: auto` or `justify-content: space-between` that puts the action at the
+end. Check that the dismiss control takes the spare space (`margin-left: auto` on it), or that the
+message and the action share one inline group and the dismiss control sits apart. Check that the
+row uses `align-items: flex-start` (or a top offset) on the dismiss control, so a wrapped message
+keeps it at the top end.
+
+**Check in the browser.** Run `bannerRow(sel)` on each banner at 1280px and at the phone width,
+with the shortest and the longest message the code can show. Then:
+
+- A `textToAction` above 24px is a finding when the action sits on a line of the message and
+  `actionToDismiss` is smaller than `textToAction`.
+- A `dismissEnd` above 2px is a finding.
+- With `wrapped: true`, a `dismissTop` more than 4px below the first line's top is a finding.
+
+**Fix.** Remove the grow from the message, and put `margin-left: auto` on the dismiss control. Or
+put the message and the action in one inline group, with the action after the last word, and give
+the group `flex: 1`. Set `align-self: flex-start` on the dismiss control.
+
+**Not a finding.** A banner with no dismiss control, where the action sits at the end on purpose
+and the banner is as narrow as its content. A banner whose actions sit on their own row under the
+message, as a group of buttons. The action starting a new line under a wrapped message, at the
+message's start edge.
+
 **Not a finding.** A centered dialog title with no trailing control. A paragraph in a wide panel
 that keeps the cap ([`wide-layout`](#wide-layout)).
 
@@ -1353,19 +1472,25 @@ that wrap to a second line keep the same gap as items on one line. The gap betwe
 menu groups split by a divider, a banner and the block above it) is larger than the gap between
 items in a group. Consecutive sections of a page keep the page's section gap: a pager, toolbar or
 footer row under a list card starts below the card with that gap, not flush against its bottom
-edge. A label is closer to its own field than to the next field. Padding and line height
+edge. A control or form that opens in place under an item, such as a reply box under a comment
+or an inline editor under a row, starts below that item's content with the group's gap (8 to 12px
+in most designs, and never less than the gap between two items of the list). It never touches the
+item's text or box. A label is closer to its own field than to the next field. Padding and line height
 come from the repo's tokens, and body line height is at least 1.3. A box has equal top and bottom
 padding.
 
 **Why.** Touching boxes read as one control. Cramped controls cause wrong clicks and look
 unfinished. When the gap between groups equals the gap inside them, the reader cannot see the
-groups.
+groups. A reply box glued to the comment above it reads as part of that comment's text, and the
+page looks unfinished at the moment the user starts to write.
 
 **Check in code.** Look for lists of boxed items with no `gap` on the container. Look for
 `:hover` or selected rules that add a background or shadow to items that sit flush. Look for
 spacing set with a margin on one side of an item, which breaks when the row wraps. Look for a
 pager, toolbar or footer row rendered after a card or list in a parent with no `gap`, and with no
-top margin of its own.
+top margin of its own. For each control that opens a form or editor in place (Reply, Edit,
+Add), find where the opened element renders. An element placed inside the item's container, or
+directly after it, with no `gap` on the parent and no top margin of its own fails.
 
 **Check in the browser.** Run `gaps` on the items of each list, at rest and with each item
 hovered and selected, and at a width where the row wraps. A gap of 0 between two boxed items is a
@@ -1375,14 +1500,57 @@ the main column: `gaps("main > *")`, or a selector for the list card and the pag
 list is the common case, because the pager often renders outside the list's own spaced
 container. Compare the gaps around each divider and section heading with the gaps inside the group,
 and each label's gap to its field with its gap to the field before it.
-Read the computed `line-height` of body text and the padding of each box.
+Read the computed `line-height` of body text and the padding of each box. Open each form that
+opens in place: under the first item, the last item, a nested reply, and in edit mode. Then run
+`openedGap(opened, item)`, with `opened` set to the opened form and `item` to the list's items.
+The helper measures from the item's last text line, because the item's text often draws no box
+and its box can end at a different y. A `textGap` under 8px, or under `listGap`, is a finding. A
+`boxGap` of 0 or less is a finding.
 
 **Fix.** Put a `gap` on the list container, not a margin on the active item. Use a larger spacing
-token between groups than inside them.
+token between groups than inside them. Give the container that holds an item and its opened form
+the group's `gap`, so the form keeps it wherever it opens.
 
 **Not a finding.** Parts of one joined control touch by design: a segmented control, a
 split button, a button group with a shared border, and an input with an attached button. Measure
-the gap between that control and its neighbors, not between its parts.
+the gap between that control and its neighbors, not between its parts. Each segment of a
+segmented control still shows its own boundary
+([`segments-show-their-edges`](#segments-show-their-edges)). The padding inside a box, between
+its text and its own edge, is in [`text-clears-its-box`](#text-clears-its-box).
+
+### text-clears-its-box
+
+**Rule.** Text inside a drawn box (a fill, a border or a shadow) keeps inner padding on every
+side. This covers badges, counts, chips, tags, pills, buttons, inputs and bordered table cells. On
+the left and the right, the padding is at least a third of the font size, and never under 4px. A
+box that holds one character, such as a count, has a `min-width` equal to its height, so it shows
+as a circle or a square and grows evenly when the content gets longer. One kind of box (each
+count badge, each status pill) uses one padding everywhere it shows.
+
+**Why.** A digit that touches the edge of its badge looks clipped, and the badge looks like a
+rendering error, not a designed part. A one-digit count with almost no side padding is a narrow
+oval, and its neighbor with two digits is a wider pill of a different shape, so a list of counts
+looks uneven. One kind of badge with two paddings reads as two kinds.
+
+**Check in code.** For each class or component that draws a box around text, read its
+`padding`. A horizontal padding of 0, 1px or 2px, or under a third of the font size, is a
+finding. Look for a count or badge with no `min-width`, or with a fixed `width` that a longer
+count overflows. Compare the padding of each use of one kind of box: a local override that
+changes the padding of one badge is a finding.
+
+**Check in the browser.** Run `textInsets(sel)` on the badges, chips, pills, buttons and inputs
+of the surface, with one-digit, two-digit and three-digit counts where the data allows. A
+`tight: true` entry is a finding, and so is `narrow: true`. Compare the `gap` of the entries of one
+kind of box: a difference above 1px is a finding. Check in each theme, because a theme can add a
+border that changes the inner box.
+
+**Fix.** Set the horizontal padding from the repo's spacing tokens, at least a third of the font
+size and never under 4px. For a count, set `min-width` to the badge's height, `box-sizing:
+border-box`, and center the text (`display: inline-flex; justify-content: center`). Give each
+kind of box one class or component, and remove local padding overrides.
+
+**Not a finding.** Text with no box around it, such as a plain count after a label. An icon-only
+control, which has no text to pad. A dot badge with no text.
 
 ### text-fits
 
@@ -1899,8 +2067,9 @@ clear of the primary action (`layer-order`).
 
 ### targets-and-shift
 
-**Rule.** Each control is at least 24x24 CSS px, or has 24px of clear space around it (WCAG 2.2
-target size). The whole editable element is the click target, not only a small icon in it. A list item or card
+**Rule.** The floor: at any width, the hit area of every pointer target is at least 24x24 CSS px,
+or a 24px circle on its center reaches no other target (WCAG 2.2 AA, 2.5.8 Target Size
+(Minimum)). The whole editable element is the click target, not only a small icon in it. A list item or card
 that opens one page is a click target as a whole, and has no extra button ("Open", "Reply",
 "View") that only opens that same page. A different action on the item stays its own button.
 A quick action on a row (File, Don't file, Accept) belongs there only when a person can decide
@@ -1909,20 +2078,52 @@ proposal to read), the row has no action button, and the action lives on the det
 Content that loads late (images, async data, fonts, banners) does not move content already on
 screen. An item stays where it first rendered. The page's cumulative layout shift stays under 0.1.
 
-**Why.** Small targets cause missed clicks and wrong clicks. Shifting content makes users click
-the wrong thing and lose their place while they read.
+The phone default: the main touch controls get a hit area of about 44px. These are primary and
+secondary buttons, menu items, nav rows, a notification bell, pickers and segmented controls. In a
+dense row, row actions, chips, inline links and icon buttons inside text may sit between 24px and
+44px, when the spacing keeps neighbors apart.
 
-**Check in code.** Flag icon buttons with no padding or a size under 24px. Flag a list item whose only link is a
+A touch target grows the hit area, not the drawn box. On a phone a control keeps its compact
+drawn height (its border, fill or shadow), and an invisible hit area around it brings it to 44px.
+A read-only label, such as a size or status pill, gets no touch target. Hit areas of neighboring
+controls do not overlap.
+
+**Why.** Small targets cause missed clicks and wrong clicks. Shifting content makes users click
+the wrong thing and lose their place while they read. A drawn box grown to 44px with `min-height`
+and padding breaks the spacing system on phones: controls, pills and labels on one row get
+different heights, text floats in tall boxes, and the page gets longer. A read-only label drawn at
+44px looks like a button. Overlapping hit areas send a tap to the wrong control.
+
+**Check in code.** Flag icon buttons with no padding or a size under 24px and no hit area that brings them to 24px. Flag a list item whose only link is a
 button that goes where the item's title goes. Flag images without
 `width` and `height` or `aspect-ratio`. Flag async regions that render nothing while loading and
 then a full block, with no skeleton or reserved height. Flag a banner that renders in one place
-while loading and in another after.
+while loading and in another after. In each phone media query, flag a `min-height` or a vertical
+padding that grows a control's drawn box to 44px, and any touch-target size on a non-interactive
+element (a pill, a tag, a status label).
 
 **Check in the browser.** Run `smallTargets` at each width the app supports (for example 375,
 768 and 1440). Reload, paste `scripts/measure.js` at once, wait for the data, and read `layoutShift()`.
 Report the total and the elements it names as sources.
 
-**Fix.** Pad small controls to 24px. Reserve space for late content with fixed dimensions, an
+Run `touchTargets(sel)` on the controls and labels of each changed row, at each width and at
+phone width (390px). Each entry gives `drawn` (the box with a border, fill or shadow), `need` (the
+height its content takes), `hit` (its own box plus an absolutely positioned `::before` or
+`::after`), and the flags `main`, `under24` and `under44main`. Then:
+
+- Each entry in the `under24` list is a finding at any width. This is the floor.
+- At phone width, each entry in the `under44main` list is a finding, unless it sits in a dense
+  row (row actions, chips, inline links, icon buttons inside text) and clears the floor. Pass the
+  repo's main controls as `main` when the default selector names too many or too few.
+- A `drawn.height` of 44px or more, with a `need` about 16px or more below it, is a finding.
+- An entry with `interactive: false` and a `drawn.height` or `hit.height` of 44px or more is a
+  finding.
+- Each pair in `overlaps` is a finding.
+
+**Fix.** Bring each target's hit area to 24px, or space it 24px from its neighbors. On phones, keep the control's drawn height and add the hit
+area with a transparent `::after` on the positioned control (`position: absolute; inset: -8px 0`),
+sized so the hit area reaches 44px and stops before the neighbor's. Remove touch-target sizing
+from read-only labels. Reserve space for late content with fixed dimensions, an
 `aspect-ratio` or a skeleton of the final size.
 
 ## Controls and icons
@@ -1935,25 +2136,45 @@ page is a link (`<a href>`) and uses an arrow or chevron, or no icon. An icon th
 direction (previous, next) points the right way. A button that opens a panel closes it on a
 second click. One action has one icon across the app, one icon has one meaning, and all icons
 come from one icon set. Two controls side by side never share an icon for two meanings, such as an
-eye for "who can see this" next to an eye for "view as another role".
+eye for "who can see this" next to an eye for "view as another role". An external-link mark (an
+arrow out of a box, or `↗`) promises a new tab. It appears only on a link that opens a new tab,
+usually a link to another origin. A link that opens in the same tab, such as a link to another
+page of the app, carries no external-link mark.
 
 **Why.** An eye next to a name reads as "show or hide this item". If a click opens another page,
 the user loses their place and stops trusting the other icons. Two controls with the same icon
-read as one control twice, so a person cannot tell which one changes what.
+read as one control twice, so a person cannot tell which one changes what. A user who sees an
+external-link mark expects the current page to stay open in its tab. When the link replaces the
+page, the user loses the page they wanted to come back to, and stops trusting the mark on the
+links that do open a new tab.
 
 **Check in code.** For each icon button in the diff, compare the icon name with the handler. A
 handler that calls `navigate`, `router.push` or sets `location` behind a toggle icon fails. A
 toggle without `aria-pressed` fails. Navigation done in a `<button onClick>` and not in an
 `<a href>` fails, because it loses middle-click and "open in new tab". List the icon imports in
 the changed files: more than one icon package fails, and so does one action with two icon names,
-or one icon name on two controls with different meanings in one region.
+or one icon name on two controls with different meanings in one region. Search the diff for the
+repo's external-link icon (names such as `ExternalLink`, `OpenInNew`, `Launch`, `ArrowUpRight`)
+and for a `↗` or `⧉` in link text or CSS `content`. Each one must sit in a link with
+`target="_blank"`. A mark on a router `Link`, on an `<a>` with no `target`, or on a link built
+from an in-app path fails. Also check a shared link component that adds the mark: it must add it
+from the same condition that sets `target="_blank"`, not from a prop that the caller can set on
+its own.
 
 **Check in the browser.** Click the control. Check whether the URL changes or a state flips in
 place. Read `aria-pressed` before and after a toggle. Click a panel's open button twice and check
-that the panel closes.
+that the panel closes. Run `linkMarks(sel)` on each surface the change touches. An entry with
+`finding: true` is a finding. Then click that link and check that the page changes in the same
+tab. The helper finds a mark by its name, so an icon set that draws unnamed paths gives no match:
+there, the check in code is the one to rely on.
 
 **Fix.** Use a link with a chevron for navigation, or make the toggle a real toggle with
-`aria-pressed` and an accessible name that says what it toggles.
+`aria-pressed` and an accessible name that says what it toggles. For an in-app link with an
+external-link mark, remove the mark. When the link must open a new tab, set `target="_blank"` and
+follow [`references-link-out`](#references-link-out) for `rel` and the accessible name.
+
+**Not a finding.** A chevron or arrow that points right on an in-app link, which promises "go
+there" and not a new tab.
 
 ### no-decorative-icons
 
@@ -1980,26 +2201,41 @@ by shape, where the repo puts an icon on each item of that kind.
 the row of its nearest sibling control or text. It does not take a full-width row of its own, or a
 column or strip of its own, such as a 44px strip left of a pane that holds only a "Show list" button.
 
+Status badges and other trailing marks (a status pill, a priority, a count, a state icon) share a
+row with the first content line: the title, or the first line of text when the card kind has no
+title. A card does not reserve a header row that holds only marks. Its top padding matches its
+bottom padding ([`no-cramped-controls`](#no-cramped-controls)).
+
 **Why.** A lone icon on a wide row wastes the row and reads as a stray element. With no label and
-no neighbor, the user cannot tell what it acts on.
+no neighbor, the user cannot tell what it acts on. A header row with only two badges at its end
+leaves a tall empty band above the card's first line. The card looks as if its title failed to
+load, and the badges sit apart from the text they describe.
 
 **Check in code.** Look for a flex or grid container, or a block, with one child that is an icon
 button with no visible text. Look for a fix that moved a control to a new wrapper to hold its
-position.
+position. Look for a card header row that renders the title and the badges, where the title is
+optional: with no title, the row holds only the badges. Look for a card kind with no title that
+still renders the header row.
 
 **Check in the browser.** Run `loneIconRows(sel)` on each sidebar, toolbar, card and footer, in
 each state of the surface (a sidebar open and collapsed, a list shown and hidden). Each match is a
 finding. Also measure each narrow column or strip: one that holds a single icon button and nothing
-else is a finding.
+else is a finding. Run `markOnlyRows(sel)` on each card and list row, for each card kind,
+including a kind with no title. Each match is a finding: a row whose only children are badges or
+marks, and whose marks fill under half its width. Pass the repo's badge class as `mark` when the
+default selector does not match it. Compare the card's top and bottom padding: a difference above
+2px is a finding.
 
 **Fix.** Move the control onto the row of its nearest sibling control, such as the account row or
 the section header. Put it at the row's end. For a list that hides, put the hide button at the end of
 the list's heading row, and the show button at the start of the next region's header row, such as
-before the open item's key.
+before the open item's key. With no title, render the badges at the end of the first content
+line's row, on that line's center, and drop the empty header row.
 
 **Not a finding.** A collapsed rail, where every row holds one icon for a navigation item; a strip
 that holds only its own expand button is not such a rail. A floating action button. A
-close button in a dialog header with no title.
+close button in a dialog header with no title. A row of marks that is itself the content, such as
+a list of tags or a legend.
 
 ### no-dead-controls
 
@@ -2072,19 +2308,37 @@ popover holds a picker for a field (an assignee, a priority, a size) or a filter
 applies at once. The same action opens the same surface from every place that offers it; the one
 exception is a field's own picker in a properties panel.
 
+Every floating surface of one kind (a menu, a popover or a dropdown panel opened from a control)
+uses one surface component or one set of styles. Its border, radius, shadow, background, padding
+and theme decoration (corner accents, a top rule, a texture) match on every surface of that kind.
+A sort menu and a filter popover from one toolbar look the same.
+
 **Why.** When some actions open a popover beside their button and others a centred dialog, the
 user cannot predict where the form appears or how it is dismissed, and the page looks assembled
-from different products.
+from different products. Two menus from one toolbar with different corners or decoration read as
+parts of two different apps, and the one without the theme's decoration looks unfinished.
 
 **Check in code.** List the actions on the surface and what each one opens (the repo's popover and
 dialog helpers). A mix of popovers and dialogs among actions that ask first is a finding, as is
-one action that opens a popover from one button and a dialog from another.
+one action that opens a popover from one button and a dialog from another. Then find each menu,
+popover and dropdown panel the change adds or edits. Markup that draws its own floating box (a
+positioned `div` with its own border, radius or shadow, or a copy of the surface's class names)
+instead of the repo's shared menu or popover component is a finding. So is a local override of
+the shared surface's border, radius, shadow, padding or decoration.
 
 **Check in the browser.** Press each action button on the page and note the surface it opens. Two
-actions that ask first and open different surfaces are a finding.
+actions that ask first and open different surfaces are a finding. Then open each menu, popover and
+dropdown panel on the page in turn, and run `surfaceLook(sel)` on it while it is open. Compare the
+entries of surfaces of one kind: a difference in `border`, `radius`, `shadow`, `background`,
+`padding` or `deco` is a finding. Do this in each theme, because a theme often adds its decoration
+through the shared component only.
 
 **Fix.** Move the popover actions into the repo's dialog. Keep popovers for field pickers and
-filters.
+filters. Render every menu, popover and dropdown panel through the repo's shared surface
+component, and remove local copies and overrides of its styles.
+
+**Not a finding.** A surface of another kind, such as a dialog, a tooltip or a toast, that looks
+different from a menu. A difference in width or height that comes from the content.
 
 ### no-single-item-menu
 
@@ -2227,6 +2481,131 @@ tab whose bottom edge does not overlap the box's top border fails.
 
 **Fix.** Use the kind that matches the container: pill inside a box, underline in an open row,
 joined tab on a box's edge.
+
+### segments-show-their-edges
+
+**Rule.** Each segment of a segmented control (a radio group, toggle group or pill switch drawn
+as joined segments) shows its own boundary at rest. A divider between each pair of neighbors, an
+outline on each segment, or a fill on each segment that differs from the control's background
+draws it. A reader can count the options without a hover, with the selection on any position and
+in every theme. The segments of one control all share one width, or all size to their labels with
+the same padding. Labels never touch: each segment pads its label by at least 8px on each side, so
+the text of two neighbors sits at least 16px apart.
+
+By default, every segmented filter and status-tab strip sizes to its labels. This covers a
+two-option "All / Unread" filter in a popover and a list page's status tabs above a full-width
+list. With equal segments, each one is as wide as the widest label plus its padding. The strip
+aligns to its container's start edge. It does not stretch to the container's width, or to line up
+with the edge of a toolbar or of the list under it. One case spans the width: a segmented control
+that is a form field, with the same width as the form column's fields above and below it. A
+product theme or look that draws full-width strips on purpose may keep them, when it draws every
+strip in that look full width.
+
+**Why.** The selected pill marks only its own edges. With three or more options, two unselected
+segments sit next to each other, and with no divider their labels read as one run of text: "Ask
+each time  Always  Never" can be two options, three or five. A reader who hovers to find the
+edges can find them only with a pointer, and a touch user cannot find them at all. A segment wider
+or narrower than its siblings reads as more or less important, or as a separate control. A
+two-option filter stretched across a popover or a panel puts its labels far apart, reads as a
+banner or a header bar, and takes more attention than the content it filters.
+
+**Check in code.** For each segmented control, toggle group and radio group drawn as segments,
+read the styles of an unselected segment at rest. With three or more options, a segment with no
+border, no fill that differs from the control's background, and no divider (a `border-left`, a
+`::before` or `::after`, or a separator element) is a finding. A rule that hides the divider next
+to the selected segment (`[aria-checked="true"] + *::before { opacity: 0 }`) is correct only when
+each pair of unselected neighbors keeps its divider. Look up each border and fill token in each
+theme: a token with the same value as the control's background in one theme draws no edge in that
+theme. Check that all segments use one width rule: `flex: 1 1 0` or equal grid columns on each
+one, or the same horizontal padding on each one and no fixed width on any. Read the horizontal
+padding of each segment. Then read what sets the control's width: `width: 100%`, `display: flex`
+(not `inline-flex`) as a block in a column, a grid cell or a flex column with the default
+`align-items: stretch`, or `flex: 1` on the control. Each one stretches the control. A stretched
+filter or status-tab strip is a finding in the app's default look, and in any look that also
+draws content-sized strips. A form field at the form column's width is not.
+
+**Check in the browser.** Run `segments(sel)` on each segmented control. Select each position in
+turn (the first, each middle one and the last), move the pointer off the control, and run it
+again. Do this in each theme and scheme. Then:
+
+- `countable: false` at any selection position is a finding. The `boundaries` entry with
+  `drawn: false` names the two segments that read as one.
+- A `labelGap` under 16px is a finding.
+- A `sizing` of `"mixed"` is a finding.
+- Run `contentSlack(segSel)` on the segments. The segment with the widest label
+  has the smallest `slack`, the blank space inside its padding. A smallest `slack` above about 4px
+  is a finding, because every segment then holds blank space beyond its label and padding.
+  Compare the control's width with its container's inner width (`insets(containerSel)`): a
+  control that spans the container with stretched segments is the same finding. Check this at
+  phone width too. In a look other than the default, report it only when another strip in that
+  look sizes to its labels.
+
+The helper counts a fill at a contrast ratio of 1.08 against the control's background, and a line
+at 1.25. A value near those limits needs a look: take a screenshot with no pointer over the
+control, and count the options in it.
+
+**Fix.** Draw a 1px divider between neighbors in the control's border token, and hide it only on
+the two sides of the selected segment. Or give each segment an outline or a fill. Give the token a
+value per theme that differs from the control's background. Put `flex: 1 1 0` on every segment for
+one width, or one horizontal padding token on every segment for label widths. Pad each label by at
+least 8px on each side. To stop a stretch, set `display: inline-flex` on the control, or
+`justify-self: start` in a grid and `align-self: flex-start` in a flex column, and remove
+`width: 100%` and `flex: 1` from it.
+
+**Not a finding.** A two-option control where the selected pill marks the one boundary, and the
+labels sit 16px or more apart. An underline tab row or a row of separate buttons: they are not
+joined segments, and [`no-cramped-controls`](#no-cramped-controls) covers the gaps between them.
+Icon-only segments narrower than text segments in the same control, when all icon-only segments
+share one width. A segmented control that is a form field, at the form column's width. Full-width
+strips in a product theme or look that draws every strip full width, when that look is not the
+app's default.
+
+### control-on-first-line
+
+**Rule.** In a row whose main text can span more than one line (a title with a description under
+it, or a title that wraps), each leading mark and each trailing control sits on the main text's
+first line. Leading marks are avatars, icons, team pictures, checkboxes, radios and switches.
+Trailing controls are buttons, links and menu triggers. The vertical center of each one sits on
+the first line's center, within 1px. It never sits on the center of the whole text block. A row
+whose text is one line centers its items ([`aligned-edges`](#aligned-edges)), and both rules give
+the same position there.
+
+**Why.** A mark or control belongs to the row's title. In a list row, an avatar and a button
+centered on a two-line title sit between the two lines, so the row's start and end no longer line
+up with the words the reader scans first, and rows with one-line and two-line titles put their
+avatars and buttons at different heights. In an option, the control belongs to the option's title. Centered on a two-line block, the box floats
+between the title and the description, so it reads as a mark on neither line. In a list of options
+with descriptions of different lengths, each box sits at a different height relative to its title,
+and the column of boxes looks ragged. A reader scans titles and boxes together, so a box off the
+title's line slows that scan.
+
+**Check in code.** Find each option row that puts a control beside a label with a title and a
+description, and each list row that puts an avatar, icon or button beside text that can wrap. A flex row with `align-items: center`, or a grid cell
+with `align-self: center`, around such a label is a finding. So is `vertical-align: middle` on the
+control. Check that the row uses `align-items: flex-start` (or `start`), and that each mark and
+control has a top offset that puts its center on the first line: about
+`(line-height - element height) / 2` of the title's line, which is negative for an element taller
+than the line. A shared row, checkbox, radio or switch component with this layout puts the defect
+on every screen that uses it.
+
+**Check in the browser.** Run `firstLine(sel)` on the options of each group and on the rows of
+each list, with the selector of one row. When the native input is hidden and a span draws the box,
+pass that span's selector as `ctl`. For a trailing link, add `a[href]` to `ctl`. When the row holds
+a meta line or a description you do not want counted as main text, the first line is still the
+title's line, so `text` is needed only when other text sits above the title. An `off` above 1px on
+any entry of `controls` is a finding. Use a title long enough to wrap, or a narrow width. Check at the phone width too, where a one-line
+label wraps to two lines and a centered control moves off its first line. Check each state of the
+control (checked, unchecked, disabled), because a state style can change its size or margin.
+
+**Fix.** Set `align-items: flex-start` on the row. Give each mark and control a `margin-top` of
+`(line-height - element height) / 2` of the title's line, from the line-height token, so its
+center sits on the first line. Alternatively, wrap each one in a box with the title's line-height
+and center it inside that box. Fix it in the shared component when the
+defect comes from one.
+
+**Not a finding.** A row whose text is always one line, where centering on the text and on its
+first line give the same result. A large option card whose control sits in the card's top corner by
+design, apart from the text.
 
 ### control-fits-the-data
 
@@ -2650,7 +3029,8 @@ use human words, not identifiers (`key_metrics`), service names or implementatio
 to fence"). A short tier or category name carries its noun ("High risk call", not "High call"), and
 a bare number carries its unit ("97% confidence", not "97%"). A column header names what its cells
 hold. A section heading says what the section means for the reader ("Services you said aren't
-yours"), not the name of the mechanism behind it ("Not ours"), so it needs no paragraph to explain it. A compact pill may use a short label when its menu shows the full one. A notification's title says what happened and why, in the item's own terms ("Closed: already tracked as EXP-1 in Jira"); "<actor> closed it." or "<actor> accepted it." alone fails, because the reader must open the item to learn anything.
+yours"), not the name of the mechanism behind it ("Not ours"), so it needs no paragraph to explain it. A compact pill may use a short label when its menu shows the full one. A notification's title says what happened and why, in the item's own terms ("Closed: already tracked as EXP-1 in Jira"); "<actor> closed it." or "<actor> accepted it." alone fails, because the reader must open the item to learn anything. Where the notification links is in
+[`notification-opens`](#notification-opens).
 
 **Why.** A label that overstates the action ("Save rule" that saves nothing) scares or misleads
 the user. Two terms for one concept make them look for a difference that is not there.
@@ -2727,6 +3107,54 @@ Load each page and check for open menus and highlighted items.
 
 **Fix.** Match on the words the user typed and on content the app read. Drop matches on URL hosts. Show "No match yet" when nothing in the input names the subject.
 
+### facts-beside-their-input
+
+**Rule.** When the app makes a choice from what the user typed or sent, the facts that decided
+the choice sit beside the input they came from. For example, a team picked from a typed message
+shows the words or the channel that picked it next to the message: the matched words marked in
+the message, and one line under it such as "Matched 'payout' and #payments-help". Each fact names
+its source: the words, the channel or the linked doc. The facts do not sit in a separate panel,
+tab or card ("Why this team") away from the input. A mark highlights the user's words and leaves
+them unchanged. The line sits outside the user's block, in the app's style
+([`user-text-apart`](#user-text-apart)).
+
+[`evidence-matches-input`](#evidence-matches-input) covers what the reason says.
+[`no-dead-end-states`](#no-dead-end-states) covers the reason and the next step beside the
+decision. [`safe-traceable-defaults`](#safe-traceable-defaults) covers the source link of a value
+the app found.
+
+**Why.** The user checks a choice against what they wrote. With the facts in another panel, they
+read the panel and then look back for their words. A fact that does not match the words goes
+unnoticed. Beside the input, a wrong match shows at a glance, and the user corrects it before the
+item moves on.
+
+**Check in code.** Find each component that renders a choice the app made from the user's input,
+and the fields that hold its facts (matched terms, the source channel, signals). Find where each
+field renders. A field that renders only in another component than the input's block (a side
+panel, a details tab, a tooltip on the choice) is a finding. So is a choice that keeps only a
+score, with no matched terms to show.
+
+**Check in the browser.** Open a surface with a choice the app made from typed input. Find the
+block that shows the input and the element that names the facts, and run:
+
+```js
+const input = document.querySelector(".message"), facts = document.querySelector(".match-facts");
+const card = (el) => el.closest("section, article, dialog, [role=region], [class*=card], [class*=panel]");
+({ sameCard: card(input) === card(facts), gap: gaps(".message, .match-facts")[0] });
+```
+
+`sameCard: false` is a finding, and so is a vertical gap of more than about 24px with another
+block between the two. Run it again at 390px, where a side panel often moves below the content and
+takes the facts away from the input.
+
+**Fix.** Render the facts in the input's block: mark the matched words in the input, and add one
+line under it that names each fact and its source. Remove the separate panel, or keep one link in
+it to that line.
+
+**Not a finding.** A choice from facts that are not in the user's input, such as a team's on-call
+schedule or the item's history. Those facts go with the decision (`no-dead-end-states`). Longer
+detail behind a "Show details" link on the line beside the input.
+
 ### found-lists-take-additions
 
 **Rule.** A list the app filled for the user, such as members, approvers, brains or repos, has an add control beside the found items that searches the full set. It says how many items the source holds when the list shows only some.
@@ -2760,6 +3188,38 @@ their colors. Hover each relative time.
 
 **Fix.** Share one formatter, one status map and one source for the value.
 
+### posted-text-matches-preview
+
+**Rule.** Text that a person writes in a Markdown composer renders through the same renderer as
+the composer's Preview, everywhere it shows later: the posted message, a reply, a comment, an
+edit of it, a notification and an activity row. Bold shows as bold, a link as a link and a list
+as a list. A surface that shows plain text only (a push notification, an email subject, a
+one-line excerpt) shows the text with the Markdown syntax removed. No surface shows raw `**`,
+`__`, `[text](url)` or `#`.
+
+**Why.** The Preview tells the writer what readers will see. When the posted text shows raw
+`**text**`, the writer's message looks broken to every reader, and the writer stops trusting the
+Preview. Readers also have to read past the marks to get the message.
+
+**Check in code.** Find the component that the composer's Preview uses to render Markdown. Then
+find each place that renders the stored body: message lists, reply threads, comment cards,
+notification items and activity rows. Each one must call that same renderer, with the same
+options. A body rendered as `{text}`, `{body}` or `textContent`, or through a second Markdown
+library or a second set of options, fails. Each plain-text surface must strip the syntax through
+one shared helper.
+
+**Check in the browser.** Post a message with bold text, a link and a list. Post it only under
+the condition in `SKILL.md` for a click that writes. Open each surface where the message shows:
+the thread, the reply under it, the notification, and the activity row. Run `rawMarkdown(sel)` on
+each one. An entry is a finding. Compare each surface with the Preview of the same text.
+
+**Fix.** Export the Preview's renderer as one component, and render every stored body through
+it. For a plain-text surface, strip the syntax with one shared helper.
+
+**Not a finding.** Syntax inside a code block or inline code, where the marks are the content. A
+field that does not take Markdown and has no Preview, where the text shows as typed. The same
+value in two other formats is in [`same-data-same-view`](#same-data-same-view).
+
 ### references-link-out
 
 **Rule.** A reference to another entity (a PR, a repo, a metric, a flag, a translation key)
@@ -2767,7 +3227,8 @@ shows its canonical name or id, not a generic phrase ("acme/web", not "the web r
 and links to its page in the system that owns it. Where the name alone does not say enough, hover
 or focus shows a short preview. Code, queries, commands, branch names and ids have a copy
 control. Prose does not. A link to another origin opens in a new tab with `rel="noopener"`. A link
-inside the app opens in place, unless leaving would lose unsaved work. Copy that sends the user to
+inside the app opens in place, unless leaving would lose unsaved work. A link that opens in place
+carries no external-link mark ([`icon-matches-action`](#icon-matches-action)). Copy that sends the user to
 another tool or place ("Reply below or in Slack", "on the Jira ticket", "in #payments-oncall")
 makes those words the link to the thread, ticket or channel it means. When the UI names a resource
 outside the app (a ticket key, a doc, a file, a PR, a channel), the name itself is the link to the
@@ -3047,22 +3508,28 @@ navigation runs.
 
 ### one-entry-point
 
-**Rule.** An account menu, overflow menu or popover holds only what has no other place: the
-user's own settings and actions that belong nowhere else. It holds no entry that the navigation,
-the page or another page already offers, such as a Help link next to a Help item in the sidebar,
-or system details that a status page shows. A setting that has to stay reachable, such as the
-switch that turns off single-key shortcuts (WCAG 2.1.4), sits on the page about it, and the menu
-does not repeat it.
+**Rule.** An account menu, overflow menu or popover holds navigation and actions: links to pages,
+and commands such as Sign out or Switch account. Per-person settings (theme, density,
+notifications, language, keyboard shortcuts) live on a settings page, and the menu holds one link
+to that page. A switch, checkbox, radio group or select in a menu that saves a per-person choice
+is a defect. The menu holds no entry that the navigation, the page or another page already
+offers, such as a Help link next to a Help item in the sidebar, or system details that a status
+page shows. A setting that has to stay reachable, such as the switch that turns off single-key
+shortcuts (WCAG 2.1.4), sits on the settings page, and the menu does not repeat it.
 
-**Why.** Each repeated entry makes the menu longer, until its own settings scroll out of view.
-Two entry points to one place also drift apart: one gets new copy or a new state and the other
-keeps the old one.
+**Why.** Each repeated entry makes the menu longer, until its actions scroll out of view. Two
+entry points to one place also drift apart: one gets new copy or a new state and the other keeps
+the old one. A setting in a menu has no room for its label, its options or what it changes. The
+menu closes on the first click outside it, so the user cannot see the result of the change. A user
+who looks for the setting later looks on the settings page first.
 
 **Check in code.** List the entries of each menu and popover the change adds or edits. For each
 link, search the navigation, the page headers and the other pages for the same route or the same
-label. For each setting or block of details, search for another view that renders the same
-value. Each match is a finding, unless the menu is the only way to it at the width the menu
-shows.
+label. For each block of details, search for another view that renders the same value. Each
+match is a finding, unless the menu is the only way to it at the width the menu shows. For each
+control in the menu that changes a value (a switch, a checkbox, a radio group, a select, a
+`menuitemradio` or `menuitemcheckbox`), find what it writes. A write to the user's preferences or
+profile is a finding.
 
 **Check in the browser.** Open the menu and collect its links and labels. Then compare them with
 the links on the page behind it:
@@ -3075,11 +3542,63 @@ const outside = new Set([...document.querySelectorAll("a[href]")].filter((a) => 
 inMenu.filter((h) => outside.has(h));
 ```
 
-Each returned path is a repeated entry. Also read each block of details or settings in the menu,
-and look for the same values on the page they describe.
+Each returned path is a repeated entry. Also read each block of details in the menu, and look
+for the same values on the page they describe. Then list the controls in the menu that hold a
+value:
 
-**Fix.** Remove the repeated entry from the menu. Move a setting that has no other place to the
-page about it, and link to that page from the menu only when nothing else links to it.
+```js
+[...menu.querySelectorAll("input, select, textarea, [role=switch], [role=checkbox], [role=radio], [role=radiogroup], [role=menuitemradio], [role=menuitemcheckbox], [aria-pressed]")]
+  .map((el) => label(el));
+```
+
+Change each one, close the menu and reload the page. A control whose value stays after the reload
+saves a per-person choice. Each such control is a finding.
+
+**Fix.** Remove the repeated entry from the menu. Move each per-person setting to the settings
+page, and keep one link to that page in the menu.
+
+**Not a finding.** A control that changes only the open view and saves nothing for the person,
+such as a sort order or a filter in a toolbar popover ([`filters-show-state`](#filters-show-state)).
+
+### notification-opens
+
+**Rule.** Each notification row, digest line and chat message (such as a Slack message) links to
+the thing it is about: a request, a health page, an overview, a settings tab. It does not link to
+the app's home page, to the list it sits in, or to a generic list of that kind of item. Its text
+names that thing in plain words ("Platform health has an alert. Open Health"), so the user knows
+where the link goes before they press it. A notification about one item opens that item. A
+notification about a group of items opens the list, filtered to that group.
+[`labels-name-the-action`](#labels-name-the-action) covers what the title says happened.
+
+**Why.** The user opens a notification to act on what it reports. A link to "/" drops them on the
+home page, and they must find the item by hand, often with no name to search for. Text such as
+"Health has it" does not say which page or item it means, so the user cannot tell whether to open
+it.
+
+**Check in code.** Find where each notification type gets its link: a map from type to route, a
+`url` or `href` field that the server sends, or a link builder. A type with no entry, a fallback
+to `"/"`, `""` or `"#"`, or a route with no id or named page for a type about one item is a
+finding. Read each type's copy template: copy that names no page or item, or that uses only a
+pronoun for it ("it", "this"), is a finding. Check the digest and chat templates too, not only the
+in-app list.
+
+**Check in the browser.** Open the notification list with at least one notification of each type
+the change adds or edits. Run `notificationTargets(rowSel)`. A row with `target` `none`, `root` or
+`self` is a finding. A row with `named: false` is a finding unless its text names the target in
+other words. Then press each row, and read the landed page's heading
+(`document.querySelector("h1")?.textContent`) and the selected tab. A heading that names another
+thing than the notification text, or a page that shows a list with no item or filter for the
+notification, is a finding. Press Back and check that the list keeps its place
+([`navigation-keeps-place`](#navigation-keeps-place)).
+
+**Fix.** Give each notification type its own target: the item's route with its id, or the named
+page and tab. Have the server send the target with the notification, so the list, the digest and
+the chat message use one value. Rewrite the text to name the target and the next step ("Platform
+health has an alert. Open Health"), not "Health has it".
+
+**Not a finding.** A notification that reports an account-wide event with no page of its own,
+such as "Your export finished. Download", whose action is a button in the row. A system
+announcement that links to a changelog or release notes page.
 
 ### page-titles
 

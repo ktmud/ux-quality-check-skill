@@ -1,7 +1,7 @@
 # UX Quality Check
 
 A skill for Claude Code and Codex that checks the UX of a UI change. After your agent edits UI
-code, the skill finds the surfaces the diff touches and checks each one against a catalog of 104
+code, the skill finds the surfaces the diff touches and checks each one against a catalog of 112
 common UX defects. It reads the code and, when a dev server or a static page and a browser tool are
 available, measures the live page at rest, on hover and on keyboard focus. Each finding has a
 surface, a rule, measured evidence and a fix.

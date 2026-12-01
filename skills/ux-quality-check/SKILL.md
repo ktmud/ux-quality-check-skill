@@ -154,8 +154,9 @@ with what its label says (`picker-names-scope`). For each choice inside a senten
 `inlineGaps` before and after you change it (`inline-choice-in-popover`). In each nav, compare the current item's style
 with the other controls (`one-raised-item`). In each callout and status line, look for tools
 named without a link with `unlinkedMentions`. In each section and card that shows work in progress, run
-`progressStack` (`one-progress-per-region`). In each sidebar, toolbar and footer, run `loneIconRows`
-(`no-lone-icon-row`). In each source list and citation popover, run
+`progressStack` (`one-progress-per-region`), and run `stepRail` on each list of a run's steps
+(`run-steps-one-timeline`). In each sidebar, toolbar and footer, run `loneIconRows`, and in each card and list row run
+`markOnlyRows` (`no-lone-icon-row`). In each source list and citation popover, run
 `unlinkedResources` and `externalLinks` (`references-link-out`). In each dialog, popover and
 panel, run `insets` on the panel and compare its header row with the blocks under it
 (`prose-cap-on-prose-only`). At 1280px, run `contentSlack` on each button the change adds
@@ -165,9 +166,22 @@ panel, run `insets` on the panel and compare its header row with the blocks unde
 another person or starts expensive work, under the condition for a click that writes below, and
 check that a dialog opens before anything is sent (`confirm-alerts-and-costly-work`). Run
 `centered` on each switch and slider in each state (`moving-part-centered`). Run `sectionStarts`
-in each menu, popover and panel (`one-alignment-per-container`). Press each control that starts
+in each menu, popover and panel (`one-alignment-per-container`). In each notification list, run `notificationTargets`, then
+open each notification and read the landed page's heading (`notification-opens`). Press each control that starts
 background work, under the same condition, and read its card while the work runs, when it ends,
-when it fails and after you come back to the page (`work-reports-where-it-started`).
+when it fails and after you come back to the page (`work-reports-where-it-started`). Run
+`segments` on each segmented control with the selection on each position, in each theme
+(`segments-show-their-edges`). Run `firstLine` on each option and list row whose main text has a
+description or wraps, at desktop and phone widths (`control-on-first-line`). Run `textInsets` on the badges, chips,
+pills, buttons and inputs of each surface (`text-clears-its-box`). Run `bannerRow` on each
+banner, notice, toast and inline alert at desktop and phone widths
+(`banner-action-follows-text`). At phone width, run `touchTargets` on each changed row
+(`targets-and-shift`). Open each menu, popover and dropdown panel in turn, and compare
+their `surfaceLook` entries in each theme (`one-surface-per-action-kind`). Run `linkMarks` on
+each surface with links (`icon-matches-action`). Open each form that opens in place under an item,
+such as a reply box, and run `openedGap` (`no-cramped-controls`). Under the condition for a click
+that writes, post a Markdown message and run `rawMarkdown` on each surface that shows it
+(`posted-text-matches-preview`).
 
 With no browser, or no page to open, report the code findings and list the browser checks that
 did not run.

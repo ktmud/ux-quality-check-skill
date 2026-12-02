@@ -166,7 +166,8 @@ panel, run `insets` on the panel and compare its header row with the blocks unde
 another person or starts expensive work, under the condition for a click that writes below, and
 check that a dialog opens before anything is sent (`confirm-alerts-and-costly-work`). Run
 `centered` on each switch and slider in each state (`moving-part-centered`). Run `sectionStarts`
-in each menu, popover and panel (`one-alignment-per-container`). In each notification list, run `notificationTargets`, then
+in each menu, popover and panel (`one-alignment-per-container`). Scroll each pane with a sticky or fixed bar until the bar sticks, run `stuckBars` there
+and again at rest, at desktop and phone widths in each theme (`sticky-meets-edge`). In each notification list, run `notificationTargets`, then
 open each notification and read the landed page's heading (`notification-opens`). Press each control that starts
 background work, under the same condition, and read its card while the work runs, when it ends,
 when it fails and after you come back to the page (`work-reports-where-it-started`). Run
@@ -177,7 +178,8 @@ pills, buttons and inputs of each surface (`text-clears-its-box`). Run `bannerRo
 banner, notice, toast and inline alert at desktop and phone widths
 (`banner-action-follows-text`). At each width, and at phone width (390px), run `touchTargets`
 on each changed row (`targets-and-shift`). Open each menu, popover and dropdown panel in turn, and compare
-their `surfaceLook` entries in each theme (`one-surface-per-action-kind`). Run `linkMarks` on
+their `surfaceLook` entries in each theme (`one-surface-per-action-kind`). Run `menuFit` on each open
+menu at desktop and phone widths (`overlay-sizing`). Run `linkMarks` on
 each surface with links (`icon-matches-action`). Open each form that opens in place under an item,
 such as a reply box, and run `openedGap` (`no-cramped-controls`). Under the condition for a click
 that writes, post a Markdown message and run `rawMarkdown` on each surface that shows it

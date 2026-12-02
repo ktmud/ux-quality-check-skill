@@ -41,6 +41,7 @@ on keyboard focus, and selected next to hovered.
 | | [`work-reports-where-it-started`](#work-reports-where-it-started) | A control that starts background work shows its running state, its result or its failure in the same card | write, data, copy |
 | | [`one-progress-per-region`](#one-progress-per-region) | A region shows one progress indicator, and an item one "n of m" counter | write, data, list |
 | | [`run-steps-one-timeline`](#run-steps-one-timeline) | The steps of one run show as one timeline joined by a rail, not as separate cards | list, data, layout |
+| | [`steps-in-plain-words`](#steps-in-plain-words) | An activity or step list shows what happened in plain words, grouped, once each; raw commands and tool payloads belong in a transcript | list, copy, data |
 | | [`progress-shows-motion`](#progress-shows-motion) | A bar, step or Running badge for work that runs or waits in a queue moves; a step that waits on the user or has stopped does not, and has no still gradient | data, style |
 | | [`keep-user-input`](#keep-user-input) | Typed input survives failures and view changes | form |
 | | [`disabled-says-why`](#disabled-says-why) | A blocked action says why | write, form |
@@ -50,6 +51,7 @@ on keyboard focus, and selected next to hovered.
 | | [`interaction-states`](#interaction-states) | Each clickable item shows hover, pressed and focus states | control, list |
 | | [`links-look-like-links`](#links-look-like-links) | A link in text looks like a link at rest, and its words name where it goes | control, copy, style |
 | | [`marks-stay-with-their-item`](#marks-stay-with-their-item) | A state mark sits next to what it marks and stays in every interaction state | list, layout, style |
+| | [`selection-mark-centred`](#selection-mark-centred) | A menu or list's selection mark is centred on its label's first line | overlay, list, control, style |
 | | [`confirm-once`](#confirm-once) | An action shows one feedback, confirms once and retires its trigger | write |
 | | [`confirm-alerts-and-costly-work`](#confirm-alerts-and-costly-work) | An action that alerts someone else or starts expensive work confirms in an in-app dialog that names who is told or what it costs | write, overlay, copy |
 | | [`undo-only-without-way-back`](#undo-only-without-way-back) | Undo shows only where there is no way back or it stops an effect before it leaves; a change through a visible control highlights in place instead | write, control |
@@ -59,6 +61,7 @@ on keyboard focus, and selected next to hovered.
 | | [`controls-follow-status`](#controls-follow-status) | Controls for an earlier status go away when the status moves on | control, data |
 | Layout and spacing | [`consistent-gutters`](#consistent-gutters) | Blocks in a content area share its side insets | layout |
 | | [`same-page-frame`](#same-page-frame) | Sibling pages share one frame | route, layout |
+| | [`one-layout-every-audience`](#one-layout-every-audience) | Every audience's view of one object keeps the same layout, and its status chip, stage and sentence agree | route, layout, copy, data |
 | | [`one-row-per-item-kind`](#one-row-per-item-kind) | Lists of the same kind of item use one row component, and one actor's cards one card shape, in every place they show | list, layout, data |
 | | [`aligned-edges`](#aligned-edges) | Sibling edges, heights, baselines and labels line up, controls on one row share a height and a center, and a block under a box starts at its edge | layout, list, form, control |
 | | [`one-alignment-per-container`](#one-alignment-per-container) | In one menu, popover or panel, each section's heading and first control start at one left x, in one layout | overlay, layout |
@@ -79,12 +82,15 @@ on keyboard focus, and selected next to hovered.
 | | [`no-horizontal-overflow`](#no-horizontal-overflow) | Nothing scrolls sideways by accident | layout |
 | | [`fits-the-viewport`](#fits-the-viewport) | The main area fits the space below the fixed bars | layout |
 | | [`opened-content-fits`](#opened-content-fits) | Content that opens inline stays inside its container, or the container grows or scrolls | layout, form, control |
+| | [`no-empty-body`](#no-empty-body) | A collapsed card or disclosure draws no empty body | layout, list, control |
 | | [`no-interaction-shift`](#no-interaction-shift) | Opening, hovering, toggling or a write does not move other content | overlay, list, control, write |
 | | [`toggle-stays-put`](#toggle-stays-put) | A toggle stays where it was and changes only the region it controls | control, form, layout |
 | | [`layer-order`](#layer-order) | Overlays sit above sticky and fixed elements | overlay |
-| | [`sticky-meets-edge`](#sticky-meets-edge) | A stuck element meets its scroll container's edge, so content never shows through a gap | layout, list |
+| | [`side-panel-is-overlay`](#side-panel-is-overlay) | A side panel opened over a page is fixed to the viewport, above sticky columns and headers, and scrolls inside itself | overlay, layout |
+| | [`sticky-meets-edge`](#sticky-meets-edge) | A stuck element meets its scroll container's edge, so content never shows through a gap; once stuck it spans the gutter, insets its text like the content and keeps its padding | layout, list, style |
+| | [`sticky-title-with-sticky-side`](#sticky-title-with-sticky-side) | A page with a sticky side column keeps its object's title and main actions sticky too | layout, route |
 | | [`floating-control-stays-put`](#floating-control-stays-put) | A floating control stays at its corner of the visible area whatever the content height, and a movable one stays inside it | layout, control, overlay |
-| | [`overlay-sizing`](#overlay-sizing) | Popovers and modals fit their content and the screen, and their options scroll inside them | overlay |
+| | [`overlay-sizing`](#overlay-sizing) | Popovers and modals fit their content and the screen, a menu hugs its widest item, and options scroll inside them | overlay |
 | | [`popover-anchoring`](#popover-anchoring) | A floating layer stays attached to its trigger | overlay |
 | | [`clear-scroll-areas`](#clear-scroll-areas) | Scroll areas behave as the reader expects | layout, list |
 | | [`mobile-layout`](#mobile-layout) | Phone widths get their own layout | layout, route |
@@ -215,6 +221,8 @@ file again after each load or navigation.
 | `rawMarkdown(sel)` | Visible text outside `pre`, `code`, inputs and editors that still shows Markdown syntax: `kind` (`bold`, `code`, `link`, `heading`, `task` or `list`) and the `text` that matched |
 | `openedGap(opened, item)` | For each control or form opened in place under an item: the `item` it opens under, `textGap` (px from the item's last text line to the opened element's top), `boxGap` (px from the item's box, when the item does not contain it) and `listGap` (the most common gap between the items) |
 | `notificationTargets(sel)` | For each notification row, digest line or message: its `text`, the `path` of the link it opens, `target` (`none` for no link, an empty href or `#`; `root` for the app's home path; `self` for the page the list is on; `page` otherwise) and `named`: whether the text holds an id from the path, or a word of one of its other segments with a plural "s" dropped |
+| `stuckBars(sel, content)` | For each sticky or fixed bar, in its current state: `stuck` (it sits at its sticky offset in a scrolled container), `fill`, `opaque`, `matchesBackground` (it equals the opaque background behind the scroll container), `sideGaps` (px from its left and right edges to the scroll container's padding box), `showsThrough` (elements the pointer hits in those gaps at the bar's middle), `textInset` and `contentInset` (px from the bar's left edge to its first text and to the first text of `content`, by default its next sibling), `padding` (px from its text to its top and bottom edges) and `edge` (its bottom border or shadow, or null) |
+| `menuFit(sel, item, trigger)` | For each open menu, popover list or listbox: its `width`; `need`, the widest item's content (text, icons, kbd hints, badges) plus the item's and the menu's padding and border; the `widest` item; `floor`, the larger of the trigger's width and an 8rem content box; `slack`, the width minus the larger of `need` and `floor`; and its computed `minWidth` and `cssWidth` |
 | `feedback()` | One entry per visible feedback surface: status and alert regions, live regions and toasts that hold text (with `undo: true` when an Undo sits inside), and each Undo control outside them |
 
 A selector that matches nothing throws an error that names it. Fix the selector, because an empty
@@ -504,6 +512,41 @@ run's header or after the last step.
 first try and a retry, each with its own timeline. A horizontal stepper in a wizard header, which
 `one-progress-per-region` covers.
 
+### steps-in-plain-words
+
+**Rule.** An activity or step list shows what happened in plain words, grouped, once each. Each
+step is a sentence a person on the team understands without knowing the shell or the tool
+protocol: what was done, to what, and how it ended ("Read 6 files in acme/web", "Looked for a
+Docs tool and found none"). Consecutive calls of one kind merge into one step with a count, and
+the step opens to its items. Raw commands, flags, tool ids and payloads belong in a transcript
+or a detail view, not in the summary list.
+
+[`run-steps-one-timeline`](#run-steps-one-timeline) covers how the steps are drawn. This rule
+covers what each step says and how many there are.
+
+**Why.** A list of `rg --files -g …` and `mcp.codex.list_mcp_resources` lines reads as noise to
+everyone but the person who wrote the agent. Forty raw steps hide the three that matter, and a
+step shown twice makes the reader count to find what ran. A command line can also carry a
+secret, such as an environment dump.
+
+**Check in code.** Find where the list's rows come from (an `events`, `steps` or `tool_calls`
+array). A row whose text is the tool's raw argument, command or name is a finding. Check that
+rows are keyed by the call id, so a started and a finished event for one call, or one event read
+twice, make one row. Check that the step text goes through the repo's secret scrubber before it
+is stored or shown.
+
+**Check in the browser.** Open a long run. Read each row: a shell command, a flag, a regex, a
+tool id or a JSON payload in a row is a finding. Compare neighbouring rows: two rows with the
+same text and time are a finding. Count the rows against the count in the list's toggle.
+
+**Fix.** Map each tool kind to a template filled from its arguments (file reads by repo and
+count, code search by what it looked for, shell commands by intent, MCP calls by tool and server,
+HTTP calls by host). A call that maps to no template reads "Ran a command". Merge consecutive
+steps of one kind. Keep the raw text in the transcript.
+
+**Not a finding.** A transcript or debug view whose job is to show the raw calls. A developer
+tool whose readers are the agent's authors.
+
 ### keep-user-input
 
 **Rule.** Text the user typed survives a failed send, a mode switch (such as Form to JSON), a
@@ -682,6 +725,29 @@ beside the mark.
 **Fix.** Wrap the mark and the element it marks in one inline-flex group with a fixed `gap`, and
 drop the selection term from the mark's condition. Where opening the item ends its state (it
 marks the item read), let the next data refresh clear the mark rather than the selection.
+
+### selection-mark-centred
+
+**Rule.** A menu or list's selection mark (a dot, a check or a radio) is centred on its label's
+first line of text. With a one-line label the mark's centre and the text's centre match within
+1px. With a label that wraps, the mark stays on the first line.
+
+**Why.** A mark above or below its label's centre looks like it belongs to the row above, or to
+nothing. Readers notice a 2px offset on a small dot even when they cannot say what is wrong.
+
+**Check in code.** Find the item component that draws the mark. A mark positioned with a pixel
+`top` or `margin-top` nudge, or an item with `align-items: flex-start` and a mark taller or
+shorter than the line, is a finding. A mark centred on the line box (an `em`-sized mark in an
+inline-flex box with `align-items: center`, or a mark box as tall as the first line) passes.
+
+**Check in the browser.** Open each menu that marks a selected item, with a one-line and a
+two-line label. Measure the mark's centre-Y and the label's first-line centre-Y with
+`getBoundingClientRect` and a `Range` over the first line. More than 1px apart is a finding. Do
+it at desktop and phone widths, in light and dark. Measure; never judge it by eye.
+
+**Fix.** Size the mark in `em` and centre it on the first line: put the mark in a box whose
+height is the label's line height, with `align-items: center`, and align that box to the
+item's top. Fix it in the shared menu component, so every menu gets it.
 
 ### confirm-once
 
@@ -951,6 +1017,35 @@ while its siblings have a larger inset is a finding. Report both values.
 
 **Not a finding.** A full-bleed bar, image or table that the design meant to run edge
 to edge, and that the repo draws that way on other pages.
+
+### one-layout-every-audience
+
+**Rule.** Every audience's view of one object (the owner, the requester, a follower, anyone
+else, or a preview of each) keeps the same layout: the same header rows, the same controls in
+the same places, the stage bar and the side column at the same height. A note that says whose
+view this is sits inside the header row or under it as one line, not as a block that pushes the
+page down. In each view, the status chip, the stage and the sentence agree with each other: a
+chip that says work is going on never sits beside a sentence that says the work stopped.
+
+**Why.** A person who switches views to check what the requester sees compares the two pages.
+When the rows move, they cannot tell a difference in content from a difference in layout. A
+chip and a sentence that disagree leave the reader unsure which one is true.
+
+**Check in code.** Find the component that draws each audience's view. Two header components,
+or one with a branch that adds a row for one audience, is a finding. Find the map from the
+object's internal state to each audience's chip, stage and sentence, and check every state:
+the words each audience reads for one state must describe the same situation.
+
+**Check in the browser.** Open each view of one object at desktop and phone widths. Measure the
+top of the stage bar and of the side column in each view; a difference of more than 1px is a
+finding. Read the chip, the stage and the sentence together in each state the object can be in.
+
+**Fix.** Draw every view with one header component, with the audience note in its row. Build
+the chip, stage and sentence for an audience from one table, and test the table over every
+state.
+
+**Not a finding.** Labels that differ by audience by design (an internal stage name and the
+requester's word for it), when each set is consistent in itself.
 
 ### same-page-frame
 
@@ -1666,6 +1761,31 @@ give the region that holds the content `overflow: auto` and `min-height: 0` so i
 `fixed`, or a portal). [`overlay-sizing`](#overlay-sizing) and
 [`popover-anchoring`](#popover-anchoring) cover those.
 
+### no-empty-body
+
+**Rule.** A collapsed card or disclosure draws no empty body: when its content is hidden, the box
+that holds it is gone too. A card that has only its head line to show is its head line alone,
+with no padded area, divider or border under it.
+
+**Why.** An empty padded box under a card's head reads as content that failed to load, or as a
+card with nothing in it. The reader looks for what is missing instead of reading the head line.
+
+**Check in code.** Find each card or disclosure whose body wraps content that can be hidden. A
+body container rendered around a child with `hidden`, `display: none` or a condition that renders
+nothing is a finding. So is a test such as `children && <div className="body">`, when the
+children are an array or components that can each render nothing: the array is truthy. An
+`aria-controls` that points at an element the page does not render is a finding too.
+
+**Check in the browser.** Collapse each card and disclosure. For each box with padding or a
+border, check that it has a visible child with a size: a box with no visible child, or a head with
+a divider that touches the card's border, is a finding. Expand it again and check the content and
+the toggle's `aria-expanded`.
+
+**Fix.** Render the body only when it has visible content. Count the children after dropping
+`null` and `false`, and add `.body:empty { display: none }` for children that render nothing.
+Point `aria-controls` at the content only while it is in the page. Drop the head's bottom
+divider when the head is the card's last part.
+
 ### no-interaction-shift
 
 **Rule.** An action on one element moves or resizes nothing above it or beside it. Content that
@@ -1787,6 +1907,38 @@ what sits on top of the primary action.
 **Fix.** Render overlays and menus in a portal. Use the repo's layer tokens. Remove a
 `z-index` or `overflow: hidden` on a card that traps its menu under the next card.
 
+### side-panel-is-overlay
+
+**Rule.** A side panel that opens over a page (a transcript, a run view, a detail drawer) is an
+overlay: fixed to the viewport at its edge, full height, above every page layer including
+sticky columns and headers, and scrolling inside itself. Opening it does not reflow the page
+into columns. At phone widths it covers the page.
+
+[`layer-order`](#layer-order) covers modals and menus over sticky parts. This rule covers a
+panel that a page opens beside its content.
+
+**Why.** A panel drawn as a column in the page scrolls away with the page, so the reader loses
+it while reading the page it describes. Beside or under a sticky column, it competes with the
+column for the same space.
+
+**Check in code.** Find the panel's container. A panel rendered inside the page's layout grid,
+or with `position: sticky` or `static`, is a finding. A `z-index` lower than a sticky column's
+is a finding. Check that the repo's drawer component (a Drawer or `useDrawer`) draws it, in a
+portal under `<body>`.
+
+**Check in the browser.** Open the panel with the page scrolled so the sticky column is stuck.
+Read the panel's rect, then scroll the page under it and read it again: a change is a finding.
+Run `elementFromPoint` inside the panel's rect over the sticky column: anything outside the
+panel is a finding. Check that the panel's body scrolls on its own, and that Escape closes it
+and returns focus to its opener.
+
+**Fix.** Draw the panel with the repo's drawer, fixed to the viewport edge at the drawer layer.
+Remove any grid or sticky rule that makes it a column. Put `overscroll-behavior: contain` on its
+scroll area.
+
+**Not a finding.** A pane the user docks into the layout on purpose, such as a resizable split
+view.
+
 ### overlay-sizing
 
 **Rule.** A popover, menu, tooltip or modal has a max width and shows in full inside the
@@ -1794,8 +1946,11 @@ viewport, at least 8px from each edge. A popover, menu or listbox opens on the s
 trigger with more room. Its height is capped by the room on that side, and its list of options
 scrolls inside it while its header, search field and footer actions stay in place. It places
 itself again when the window resizes or the page scrolls. A focused option scrolls into view in
-that list. A tooltip wraps at its max width and does not run across the page. A menu is as wide as
-its longest item label needs and does not start or end with a divider. A description or a
+that list. A tooltip wraps at its max width and does not run across the page. A dropdown menu or
+popover list hugs its content: it is as wide as its widest item needs (`width: max-content`), with
+a small floor (the trigger's width, or about 8rem) and a `max-width` that keeps it inside the
+viewport. A fixed or minimum width is set only where the content needs it, and then leaves no more
+than about 16px empty beside the widest item. A menu does not start or end with a divider. A description or a
 disabled item's reason wraps inside that width; it never widens the menu, and a menu that opens
 from a pointer click shows no focus ring on its first item. A menu with
 no items does not open. A popover may extend past the edge of its trigger. It aligns with the trigger's start
@@ -1806,14 +1961,17 @@ wider than its real width.
 **Why.** A popover stretched to its input's width wastes space. A popover that runs past the
 bottom of the window cuts off its lower options, and scrolling the page moves the trigger and
 the popover with it, so the user cannot reach them. A modal taller than the screen hides its
-actions. A tooltip as wide as the editor is hard to read.
+actions. A tooltip as wide as the editor is hard to read. A menu wider than its items leaves an
+empty strip on its right, so the items look short and the menu looks unfinished.
 
 **Check in code.** Look for popovers with `width: 100%` of their anchor, tooltips with no
 `max-width`, and modals with no `max-height` and inner scroll. Look for a popover, menu or
 listbox placed below its trigger with no flip to the other side, no `max-height` tied to the
 room on that side (a positioning library's size middleware, or `--available-height`), and no
 `overflow-y: auto` on its option list. Look for images with `width: 100%` and no
-`max-width`. Check what renders when a menu's item list is empty.
+`max-width`. Check what renders when a menu's item list is empty. A `min-width` or `width` over
+about 12rem (192px) on a menu, popover or listbox class, with no `max-content` or `fit-content`, is
+a finding unless its items need that width.
 
 **Check in the browser.** Open each popover, menu, tooltip and modal at each width, with the
 longest content you can make. Check its rect is inside the viewport and its actions are visible.
@@ -1828,13 +1986,17 @@ window and from one near the top, and run `popupFit(popup, trigger)`. A finding 
 Resize the window and scroll the page with the popup open, and run `popupFit` again. Press the
 arrow keys to the last option, and check that the option is inside the scroll area's rect.
 Read the first and last child of each menu. Compare an image's rendered width with
-`naturalWidth`.
+`naturalWidth`. Open each menu and popover list at desktop width and at 375px, and run
+`menuFit(menuSel, itemSel, triggerSel)`. A `slack` above about 16px is a finding; its
+`minWidth` and `cssWidth` name the CSS that causes it.
 
 **Fix.** Set a max width on the popover and tooltip. Give the modal a max height with a scrolling
 body. Place popovers with the repo's positioning helper, with flip, shift and a size step that
 sets `max-height` to the room on the chosen side minus 8px. Make the popover a flex column, and
 give its option list `overflow-y: auto` and `min-height: 0`, so the header and footer stay in
-place. Remove the edge dividers. Hide the menu trigger when the list is empty. Position is in
+place. Remove the edge dividers. Hide the menu trigger when the list is empty. Size a menu with
+`width: max-content; min-width: max(8rem, var(--trigger-width)); max-width: calc(100vw - 16px)`, and
+drop a `min-width` that its items do not need. Position is in
 [`popover-anchoring`](#popover-anchoring).
 
 ### popover-anchoring
@@ -1876,25 +2038,56 @@ trigger, not the pointer. Add a hover-intent delay that covers the gap.
 
 **Rule.** A sticky header, filter bar or toolbar, once stuck, meets the edge of its scroll container,
 or the bottom of the element stuck above it, with no gap. Content that scrolls under it never shows
-between it and that edge.
+between it and that edge. A sticky or fixed bar that content scrolls under also:
+
+- has an opaque fill, the same as the page background unless the bar is a band on purpose;
+- spans its scroll container from side to side, across the side gutter, so no scrolled content
+  shows beside it;
+- puts its text at the same left and right inset as the content below it;
+- keeps vertical padding of at least about 8px between its text and its edges;
+- draws a divider or shadow only while it is stuck, not at rest.
 
 **Why.** A scroll container with top padding and a child at `position: sticky; top: 0` sticks the
 child inside the padding, so a strip of scrolled rows shows above the bar. It reads as broken, and
-the half-row there looks clickable.
+the half-row there looks clickable. A bar with its own fill and no padding reads as a strip
+glued over the text: its words touch its edge, and the fill stops short of the gutter, so rows
+slide past in the gap beside it. A bar that matches the page needs no visible edge at rest, and a
+divider that shows while stuck tells the reader that content runs under it.
 
 **Check in code.** For each `position: sticky` element, find its scroll container (the nearest
 ancestor with `overflow` auto or scroll, else the page). If that container has `padding-top` (or
 `padding-bottom` for a bottom-stuck element) and the sticky `top` is 0 or larger, it is a finding.
-Also check that the stuck element has an opaque background.
+Also check that the stuck element has an opaque background. For each `position: sticky` or
+`fixed` rule with a `background`, a `padding` of 0 or none on any side is a finding, and so is a
+width, `max-width` or horizontal margin that leaves it narrower than its scroll container while
+the container has side padding. A `border-bottom` or `box-shadow` on the bar at rest, with no
+stuck state that adds it, is a finding.
 
 **Check in the browser.** Scroll each scroll container that holds a sticky element past the
 element's start. Measure the gap between the stuck element's top and the container's top edge (or
 the stuck element above it). A gap over 0px is a finding. Look for content inside that gap in a
 screenshot.
 
+Then, with the bar stuck (`stuck: true`), run `stuckBars(barSel)`, and run it once more at rest
+(scrolled to the top). Do this at desktop width and at 375px, in light and dark. Each of these is
+a finding:
+
+- `opaque: false`;
+- an entry in `showsThrough`, which is scrolled content beside the bar;
+- `matchesBackground: false` with `sideGaps` above 0, unless the bar is a band on purpose that
+  the layout gives its own edge on every side;
+- a `textInset` more than 1px from `contentInset`, or a `textInset` under about 8px when the bar
+  has its own fill;
+- a `padding.top` or `padding.bottom` under about 6px;
+- an `edge` at rest.
+
 **Fix.** Move the container's padding into the sticky element: give it `margin-top` equal to minus
 the padding and the same amount of `padding-top`, so it rests where it did and sticks at the edge.
-Or set `top` to minus the padding, as long as the element's own padding covers the gap.
+Or set `top` to minus the padding, as long as the element's own padding covers the gap. To span the
+gutter, give the bar a negative horizontal margin equal to the container's side padding and the
+same amount of horizontal padding, so its text lines up with the content. Give it the page
+background, vertical padding from the spacing tokens, and a divider or shadow from a class that an
+IntersectionObserver (or a scroll check) adds only while the bar is stuck.
 
 **Stacked sticky elements.** When more than one element sticks in one scroll container (a filter
 row, then a group heading, then a toolbar), they form one band: each sticks at the bottom of the
@@ -1908,6 +2101,33 @@ at the top, or a row showing between two stuck elements, is a finding.
 plus at most one thin section heading. A sub-heading, a second row of pills or a count line scrolls
 with the content. In the browser, measure the stuck band's height: more than about 64px on desktop,
 or more than two rows on a phone, is a finding, because it leaves too little of the list in view.
+
+### sticky-title-with-sticky-side
+
+**Rule.** When a page has a sticky side column, its object's title and main actions are sticky
+too: once the title scrolls away, a compact bar at the main column's top holds the object's key
+or name, its title on one line, its status and its main menu. The bar sits at the side column's
+sticky top offset, below any app header and under overlays. It appears only after the full title
+has scrolled out of view, and appearing moves nothing below it.
+
+**Why.** A sticky column of facts (owner, dates, links) with no title beside it floats free of
+the object it describes, so a reader halfway down the page cannot tell what the facts are about
+or reach the object's actions.
+
+**Check in code.** Find each page with a `position: sticky` side column. A page whose title and
+main actions have no sticky counterpart is a finding. A sticky bar placed in the flow, so it
+pushes content down when it shows, is a finding. A hidden bar whose controls stay in the
+accessibility tree (two More buttons, two status chips) is a finding.
+
+**Check in the browser.** Scroll a long page to the middle and the bottom. Read the bar's top
+and the side column's top: more than 1px apart is a finding. Read the top of the content under
+the bar before and after it shows: any change is a finding. Press the bar's title and its
+menu; check focus stays without a page jump. At phone widths, check the bar sits under the app
+header and keeps the key, the status and the menu.
+
+**Fix.** Draw the bar as a zero-height sticky row with the bar absolutely positioned in it, so
+it takes no space. Show it from an IntersectionObserver on the title. While hidden, render it
+empty or `inert` with `visibility: hidden`.
 
 ### floating-control-stays-put
 

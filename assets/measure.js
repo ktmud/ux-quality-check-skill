@@ -1779,13 +1779,154 @@
       return { el: label(row), text: text.slice(0, 100), target, path, named };
     });
 
+  // For each sticky or fixed bar (`sel`), measured in its current state: scroll until it sticks,
+  // then run it. `stuck` is true when the bar sits at its sticky offset in a scrolled container.
+  // `fill` is its background color; `opaque` says it has no transparency; `matchesBackground`
+  // says it equals the opaque background of the scroll container behind it. `sideGaps` are the
+  // px from the bar's left and right edges to the inside of the scroll container's border (its
+  // padding box), which the side gutter fills. `showsThrough` lists the elements other than the
+  // bar and the container that the pointer hits in those gaps, at the bar's vertical middle: the
+  // content that shows beside the bar. `textInset` is the px from the bar's left edge to its
+  // first text, and `contentInset` the same for the content below (`content`, by default the
+  // bar's next shown sibling), measured from the bar's left edge too, so the two compare
+  // directly. `padding` holds the px from the bar's text to its top and bottom edges. `edge`
+  // names the bottom border or shadow it draws now, or null; run it at rest and stuck and compare.
+  const stuckBars = (sel, content) =>
+    all(sel).filter(shown).map((bar) => {
+      const s = getComputedStyle(bar);
+      const px = (v) => parseFloat(v) || 0;
+      let sc = bar.parentElement;
+      while (sc && sc !== document.documentElement && !/(auto|scroll|overlay)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+      if (!sc || sc === document.body) sc = document.documentElement;
+      const page = sc === document.documentElement;
+      const cs = getComputedStyle(sc);
+      const cr = page ? { left: 0, right: document.documentElement.clientWidth, top: 0 } : sc.getBoundingClientRect();
+      const inner = {
+        left: cr.left + (page ? 0 : px(cs.borderLeftWidth)),
+        right: page ? cr.right : cr.left + px(cs.borderLeftWidth) + sc.clientWidth,
+        top: cr.top + (page ? 0 : px(cs.borderTopWidth)),
+      };
+      const b = bar.getBoundingClientRect();
+      const scrolled = (page ? window.scrollY : sc.scrollTop) > 0;
+      const offset = s.position === "fixed" ? null : px(s.top);
+      const stuck = s.position === "fixed" || (["sticky", "-webkit-sticky"].includes(s.position) && scrolled && Math.abs(b.top - (inner.top + offset)) <= 1);
+      const composite = (el) => {
+        const layers = [];
+        for (let n = el; n; n = n.parentElement) {
+          const v = rgba(getComputedStyle(n).backgroundColor);
+          if (v[3] > 0) layers.push(v);
+          if (v[3] >= 1) break;
+        }
+        let base = layers.length && layers[layers.length - 1][3] >= 1 ? layers.pop() : [255, 255, 255, 1];
+        for (const [r, g, bl, a] of layers.reverse()) base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), bl * a + base[2] * (1 - a), 1];
+        return base.slice(0, 3).map(Math.round).join(",");
+      };
+      const fillV = rgba(s.backgroundColor);
+      const behind = composite(sc === document.documentElement ? document.body : sc);
+      const textRects = (el) => {
+        const rects = [];
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || !shown(n.parentElement)) continue;
+          const q = document.createRange();
+          q.selectNodeContents(n);
+          rects.push(...[...q.getClientRects()].filter((x) => x.width > 0 && x.height > 0));
+        }
+        return rects;
+      };
+      const tr = textRects(bar);
+      let next = content ? document.querySelector(content) : bar.nextElementSibling;
+      while (!content && next && !shown(next)) next = next.nextElementSibling;
+      const nr = next ? textRects(next) : [];
+      const probe = [];
+      const y = b.top + b.height / 2;
+      for (const [x1, x2] of [[inner.left, b.left], [b.right, inner.right]]) {
+        if (x2 - x1 < 1) continue;
+        for (const x of [x1 + 0.5, (x1 + x2) / 2, x2 - 0.5]) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && hit !== sc && !bar.contains(hit) && hit !== document.body && hit !== document.documentElement && !hit.contains(bar)) probe.push(label(hit));
+        }
+      }
+      const edge = px(s.borderBottomWidth) > 0 && s.borderBottomStyle !== "none" ? `border ${s.borderBottomWidth} ${s.borderBottomColor}`
+        : s.boxShadow !== "none" ? `shadow ${s.boxShadow}` : null;
+      return {
+        el: label(bar),
+        position: s.position,
+        stuck,
+        fill: s.backgroundColor,
+        opaque: fillV[3] >= 1,
+        matchesBackground: fillV[3] >= 1 && fillV.slice(0, 3).join(",") === behind,
+        sideGaps: { left: half(b.left - inner.left), right: half(inner.right - b.right) },
+        showsThrough: [...new Set(probe)],
+        textInset: tr.length ? half(Math.min(...tr.map((q) => q.left)) - b.left) : null,
+        contentInset: nr.length ? half(Math.min(...nr.map((q) => q.left)) - b.left) : null,
+        content: next ? label(next) : null,
+        padding: tr.length ? { top: half(Math.min(...tr.map((q) => q.top)) - b.top), bottom: half(b.bottom - Math.max(...tr.map((q) => q.bottom))) } : null,
+        edge,
+      };
+    });
+
+  // For each open menu, popover list or listbox (`sel`), how much wider it is than its widest
+  // item needs. An item's need is the width of its content (its text and its icons, kbd hints and
+  // badges, measured from their boxes, not from the item's own width) plus its horizontal padding
+  // and border. `need` is the widest item's need plus the menu's horizontal padding and border.
+  // `floor` is the larger of the trigger's width (when `trigger` is given) and an 8rem (128px)
+  // content box plus the menu's padding and border. `slack` is the
+  // menu's width minus the larger of `need` and `floor`. `minWidth` and `width` are the computed
+  // CSS values, so a slack can be traced to a `min-width`.
+  const menuFit = (sel, item = "[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], li, a[href], button", trigger) =>
+    all(sel).filter(shown).map((menu) => {
+      const px = (v) => parseFloat(v) || 0;
+      const ms = getComputedStyle(menu);
+      const found = [...menu.querySelectorAll(item)].filter(shown);
+      const items = found.filter((el) => !found.some((o) => o !== el && o.contains(el)));
+      if (!items.length) throw new Error(`no element matches ${item} inside ${label(menu)}`);
+      const needOf = (el) => {
+        const s = getComputedStyle(el);
+        const boxes = [];
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || !shown(n.parentElement)) continue;
+          const q = document.createRange();
+          q.selectNodeContents(n);
+          boxes.push(...[...q.getClientRects()].filter((x) => x.width > 0));
+        }
+        for (const c of el.querySelectorAll("svg, img, kbd, [class*=badge], [class*=icon]")) if (shown(c)) boxes.push(c.getBoundingClientRect());
+        if (!boxes.length) return 0;
+        // Flex gaps and margins between the pieces count as content, so measure the span.
+        const span = Math.max(...boxes.map((x) => x.right)) - Math.min(...boxes.map((x) => x.left));
+        // A flex row with space-between spreads its pieces to the item's width, so read the
+        // pieces' own widths plus the row gap instead.
+        const spread = s.display.includes("flex") && /space-between|space-around|space-evenly/.test(s.justifyContent);
+        const pieces = spread ? [...el.children].filter(shown).reduce((n, c) => n + c.getBoundingClientRect().width, 0) + px(s.columnGap) * Math.max(0, [...el.children].filter(shown).length - 1) : span;
+        return Math.min(span, pieces) + px(s.paddingLeft) + px(s.paddingRight) + px(s.borderLeftWidth) + px(s.borderRightWidth);
+      };
+      const widest = items.map((el) => ({ el, need: needOf(el) })).sort((a, b) => b.need - a.need)[0];
+      const need = widest.need + px(ms.paddingLeft) + px(ms.paddingRight) + px(ms.borderLeftWidth) + px(ms.borderRightWidth);
+
+      const t = trigger ? document.querySelector(trigger) : null;
+      const frame = px(ms.paddingLeft) + px(ms.paddingRight) + px(ms.borderLeftWidth) + px(ms.borderRightWidth);
+      const floor = Math.max(t ? t.getBoundingClientRect().width : 0, 128 + frame);
+      const w = menu.getBoundingClientRect().width;
+      return {
+        menu: label(menu),
+        width: half(w),
+        need: half(need),
+        widest: label(widest.el),
+        floor: half(floor),
+        slack: half(w - Math.max(need, floor)),
+        minWidth: ms.minWidth,
+        cssWidth: ms.width,
+      };
+    });
+
   Object.assign(window, {
     label, rightEdges, insets, gaps, overflowing, smallTargets, heights, overlaps,
     snapshot, moved, nestedBoxes, edgeDividers, strayCorners, contrast, backgroundOf, textContrast, layoutShift, clippedText, feedback,
     wideBlocks, rowSpread, lineChars, orphanSeparators, endEdges, contentSlack, describedOptions, ellipsisTriggers, overhang, unlinkedMentions, lookalikes, groupGaps, underHeaders, avoidableWraps,
     startEdges, unlinkedResources, externalLinks, overflowOnOpen, progressStack, loneIconRows, inlineGaps, openOverlays, shortcutTakeovers, popupFit, rowControls,
     rowTypeSteps, menuHighlight, centered, sectionStarts, stepRail, segments, firstLine, textInsets, bannerRow, surfaceLook, markOnlyRows, touchTargets,
-    linkMarks, rawMarkdown, openedGap, notificationTargets,
+    linkMarks, rawMarkdown, openedGap, notificationTargets, stuckBars, menuFit,
   });
-  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets";
+  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets stuckBars menuFit";
 })();

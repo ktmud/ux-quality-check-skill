@@ -179,7 +179,8 @@ banner, notice, toast and inline alert at desktop and phone widths
 (`banner-action-follows-text`). At each width, and at phone width (390px), run `touchTargets`
 on each changed row (`targets-and-shift`). Open each menu, popover and dropdown panel in turn, and compare
 their `surfaceLook` entries in each theme (`one-surface-per-action-kind`). Run `menuFit` on each open
-menu at desktop and phone widths (`overlay-sizing`). Run `linkMarks` on
+menu at desktop and phone widths (`overlay-sizing`). In each scrolled list or panel, run
+`scrollPlaces`, click a row, change a field and save, then run `scrollKept` (`scroll-survives-redraw`). Run `linkMarks` on
 each surface with links (`icon-matches-action`). Open each form that opens in place under an item,
 such as a reply box, and run `openedGap` (`no-cramped-controls`). Under the condition for a click
 that writes, post a Markdown message and run `rawMarkdown` on each surface that shows it

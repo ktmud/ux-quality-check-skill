@@ -93,6 +93,7 @@ on keyboard focus, and selected next to hovered.
 | | [`overlay-sizing`](#overlay-sizing) | Popovers and modals fit their content and the screen, a menu hugs its widest item, and options scroll inside them | overlay |
 | | [`popover-anchoring`](#popover-anchoring) | A floating layer stays attached to its trigger | overlay |
 | | [`clear-scroll-areas`](#clear-scroll-areas) | Scroll areas behave as the reader expects | layout, list |
+| | [`scroll-survives-redraw`](#scroll-survives-redraw) | A scrolled list or panel keeps its place when a click or an edit redraws it | list, control, write |
 | | [`mobile-layout`](#mobile-layout) | Phone widths get their own layout | layout, route |
 | | [`tablet-layout`](#tablet-layout) | Between phone and desktop, each column keeps room for its content | layout, list |
 | | [`wide-layout`](#wide-layout) | Wide screens keep forms, text and feedback at a readable width | layout, route |
@@ -223,6 +224,8 @@ file again after each load or navigation.
 | `notificationTargets(sel)` | For each notification row, digest line or message: its `text`, the `path` of the link it opens, `target` (`none` for no link, an empty href or `#`; `root` for the app's home path; `self` for the page the list is on; `page` otherwise) and `named`: whether the text holds an id from the path, or a word of one of its other segments with a plural "s" dropped |
 | `stuckBars(sel, content)` | For each sticky or fixed bar, in its current state: `stuck` (it sits at its sticky offset in a scrolled container), `fill`, `opaque`, `matchesBackground` (it equals the opaque background behind the scroll container), `sideGaps` (px from its left and right edges to the scroll container's padding box), `showsThrough` (elements the pointer hits in those gaps at the bar's middle), `textInset` and `contentInset` (px from the bar's left edge to its first text and to the first text of `content`, by default its next sibling), `padding` (px from its text to its top and bottom edges) and `edge` (its bottom border or shadow, or null) |
 | `menuFit(sel, item, trigger)` | For each open menu, popover list or listbox: its `width`; `need`, the widest item's content (text, icons, kbd hints, badges) plus the item's and the menu's padding and border; the `widest` item; `floor`, the larger of the trigger's width and an 8rem content box; `slack`, the width minus the larger of `need` and `floor`; and its computed `minWidth` and `cssWidth` |
+| `scrollPlaces(name, sel, set)` | Saves the `scrollTop` of `sel` and of each scroll container inside it (`overflow-y` auto or scroll, content taller than the box; the page's own scroller when `sel` is the body) under `name`, and returns each one's `key`, `scrollTop` and scroll `range`. `set` scrolls each one first: a number of px, or `"middle"`. It throws when `sel` holds no scroll container |
+| `scrollKept(before, after, target)` | The scroll containers whose `scrollTop` changed between two `scrollPlaces` calls: `before`, `after`, `delta`, `reset` (it was scrolled and is back at 0) and `replaced` (the redraw made a new node, found again by its path). With `target`, a selector for the row or field the user acted on, `targetInView` says whether it shows inside its scroll container |
 | `feedback()` | One entry per visible feedback surface: status and alert regions, live regions and toasts that hold text (with `undo: true` when an Undo sits inside), and each Undo control outside them |
 
 A selector that matches nothing throws an error that names it. Fix the selector, because an empty
@@ -2158,7 +2161,7 @@ that lets the last controls scroll clear of it.
 ### clear-scroll-areas
 
 **Rule.** When the user picks another item in a list, the detail pane scrolls to its top, and the
-list keeps its own scroll offset. An embedded read-only editor, code view or graph passes the
+list keeps its own scroll offset ([`scroll-survives-redraw`](#scroll-survives-redraw)). An embedded read-only editor, code view or graph passes the
 mouse wheel to the page, or passes it at its scroll limit. A list short enough to show in full
 shows in full. Nested scroll areas do not scroll the same way. A fade at the end of a scroll area
 does not cover the last item when the area is scrolled to the end. Nor does a sticky
@@ -2206,6 +2209,55 @@ action bars sticky.
 **Not a finding.** In a short window, a sticky header and a sticky action bar can take
 most of the height. Make an element sticky only when the pane still shows at least a few rows of
 content at 600px high.
+
+### scroll-survives-redraw
+
+**Rule.** A list, panel or pane that scrolls on its own keeps its scroll position when the user
+clicks a row, changes a field or saves, and the view redraws. The row or field the user acted on
+stays in view. Related: [`clear-scroll-areas`](#clear-scroll-areas) for a detail pane that
+scrolls to its top when a new item opens, and [`refresh-in-place`](#refresh-in-place) for new
+data from a server.
+
+**Why.** A user scrolls down a long list and clicks a row, or edits a weight. The view redraws
+and the container jumps back to the top. The user loses their place, and the row they clicked is
+out of view, so they cannot see the result of the click.
+
+**Check in code.** Find each handler that runs on a click, an input or a save in a region with a
+scroll container, and read what it redraws:
+
+- `innerHTML`, `replaceChildren` or a template render on the container's parent or an ancestor.
+  This makes a new container node at `scrollTop` 0.
+- A `key` on the list or panel that changes with the selection or the data, or a parent that
+  unmounts and mounts it again (a conditional render, a loading branch, a route-level remount).
+- A list that shrinks to empty or to a skeleton while it loads, then refills. The browser clamps
+  `scrollTop` to 0 when the content gets short.
+
+`innerHTML` on the container's own children keeps the position in Chrome while the content keeps
+its height, so read which node the render replaces. A finding is a redraw that replaces the
+container, or empties it, with no code that saves each container's `scrollTop` before and sets it
+again after.
+
+**Check in the browser.** For each surface with a scroll container:
+
+1. Run `scrollPlaces("before", regionSel, "middle")` to scroll each container to the middle of its
+   range and save it.
+2. With the browser tool, click a row in the container, away from its controls. Run
+   `scrollPlaces("after", regionSel)` and `scrollKept("before", "after", rowSel)`.
+3. Do the same for a change to a field in a row (type, then press Tab), and for each save control
+   in the region.
+
+A container with `reset: true`, or a `targetInView` of false, is a finding. Run it at desktop and
+phone widths: a panel that scrolls at one width can fit at the other.
+
+**Fix.** Update the changed rows in place: toggle a class, set a value, or patch one row, and keep
+the container node. Keep the list's `key` stable across a selection change. Where the region has
+to redraw, save each container's `scrollTop` before the render and set it again after, keyed by
+the container's id. Keep the old rows on screen while new data loads, instead of an empty or
+skeleton list.
+
+**Not a finding.** A navigation to another page or item, which [`clear-scroll-areas`](#clear-scroll-areas)
+and [`navigation-keeps-place`](#navigation-keeps-place) cover. A "Back to top" control, or a filter or
+sort change that puts a new set of rows at the top.
 
 ### mobile-layout
 

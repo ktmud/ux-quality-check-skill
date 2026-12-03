@@ -1920,13 +1920,77 @@
       };
     });
 
+  // Scroll containers: elements with overflow-y auto or scroll whose content is taller than the
+  // box, plus the page's own scroller. A redraw replaces nodes, so each one is keyed by a path of
+  // ids and child positions from the body, and scrollKept() finds it again by that key.
+  const scrollKey = (el) => {
+    if (el === document.scrollingElement) return "(page)";
+    const parts = [];
+    for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (n.id) { parts.unshift(`#${n.id}`); break; }
+      parts.unshift(`${n.tagName.toLowerCase()}:nth-child(${[...n.parentElement.children].indexOf(n) + 1})`);
+    }
+    return parts.join(" > ");
+  };
+  const scrollerOf = (el) => {
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      if (n === document.body || n === document.documentElement) break;
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 1) return n;
+    }
+    return document.scrollingElement;
+  };
+
+  // Save the scroll position of `sel` and each scroll container inside it (default: the whole page)
+  // under `name`. `set` scrolls each one first: a number of pixels, or "middle" for half of its
+  // scroll range. Save, click a row or change a field with the browser tool, save again under a
+  // second name, then compare the two with scrollKept().
+  const scrollPlaces = (name = "last", sel = "body", set) => {
+    const root = all(sel)[0];
+    const els = [root, ...root.querySelectorAll("*")].filter((el) => {
+      const oy = getComputedStyle(el).overflowY;
+      return (oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1 && shown(el);
+    });
+    const page = document.scrollingElement;
+    if (page.scrollHeight > page.clientHeight + 1 && (root === document.body || root === document.documentElement)) els.push(page);
+    if (!els.length) throw new Error(`no scroll container inside ${sel}: nothing has overflow-y auto or scroll with content taller than its box`);
+    for (const el of els) {
+      if (set === undefined) continue;
+      el.scrollTop = set === "middle" ? (el.scrollHeight - el.clientHeight) / 2 : set;
+    }
+    state.snaps[`scroll:${name}`] = els.map((el) => ({ el, key: scrollKey(el), top: el.scrollTop, range: el.scrollHeight - el.clientHeight }));
+    return state.snaps[`scroll:${name}`].map((x) => ({ el: label(x.el), key: x.key, scrollTop: half(x.top), range: half(x.range) }));
+  };
+
+  // The scroll containers whose position changed between two scrollPlaces() calls. It finds a
+  // container by node, or by its key when a redraw replaced it (`replaced` is then true).
+  // `reset` is true when a container that was scrolled is back at 0. `target` is a selector for
+  // the row or field the user acted on; `targetInView` says whether it shows inside its scroll
+  // container after the action.
+  const scrollKept = (before, after, target) => {
+    const [a, b] = [state.snaps[`scroll:${before}`], state.snaps[`scroll:${after}`]];
+    if (!a || !b) throw new Error(`take scrollPlaces("${before}") and scrollPlaces("${after}") first`);
+    const rows = a.map((x) => {
+      const y = b.find((o) => o.el === x.el) || b.find((o) => o.key === x.key);
+      if (!y) return { el: label(x.el), key: x.key, before: half(x.top), after: null, gone: true };
+      return { el: label(y.el), key: x.key, before: half(x.top), after: half(y.top), delta: half(y.top - x.top), reset: x.top > 0 && y.top === 0, replaced: y.el !== x.el };
+    }).filter((r) => r.gone || Math.abs(r.delta) > 0.5);
+    if (target === undefined) return { changed: rows };
+    const t = document.querySelector(target);
+    if (!t) return { changed: rows, target, targetInView: false, targetFound: false };
+    const sc = scrollerOf(t);
+    const r = t.getBoundingClientRect();
+    const v = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+    return { changed: rows, target: label(t), scroller: label(sc), targetInView: r.bottom > v.top && r.top < v.bottom };
+  };
+
   Object.assign(window, {
     label, rightEdges, insets, gaps, overflowing, smallTargets, heights, overlaps,
     snapshot, moved, nestedBoxes, edgeDividers, strayCorners, contrast, backgroundOf, textContrast, layoutShift, clippedText, feedback,
     wideBlocks, rowSpread, lineChars, orphanSeparators, endEdges, contentSlack, describedOptions, ellipsisTriggers, overhang, unlinkedMentions, lookalikes, groupGaps, underHeaders, avoidableWraps,
     startEdges, unlinkedResources, externalLinks, overflowOnOpen, progressStack, loneIconRows, inlineGaps, openOverlays, shortcutTakeovers, popupFit, rowControls,
     rowTypeSteps, menuHighlight, centered, sectionStarts, stepRail, segments, firstLine, textInsets, bannerRow, surfaceLook, markOnlyRows, touchTargets,
-    linkMarks, rawMarkdown, openedGap, notificationTargets, stuckBars, menuFit,
+    linkMarks, rawMarkdown, openedGap, notificationTargets, stuckBars, menuFit, scrollPlaces, scrollKept,
   });
-  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets stuckBars menuFit";
+  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets stuckBars menuFit scrollPlaces scrollKept";
 })();

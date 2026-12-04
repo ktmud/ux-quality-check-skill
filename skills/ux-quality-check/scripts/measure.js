@@ -1984,13 +1984,68 @@
     return { changed: rows, target: label(t), scroller: label(sc), targetInView: r.bottom > v.top && r.top < v.bottom };
   };
 
+  // For each side pane (`sel`, a detail or side column beside the main content): whether its
+  // header stays flush with the pane's top and whether the pane fits the viewport. The header is
+  // the pane's first shown child. `headerGap` is the px from the pane's top border to the header,
+  // at rest and after the helper scrolls the pane's body to half its range (it restores the
+  // scroll after). `scrollers` lists the pane and its descendants that scroll; a body that is the
+  // only scroller gives one entry. `height` and `room` are the pane's height and the viewport
+  // height below the pane's top at page scroll 0. Then the helper scrolls the page to its end
+  // and reads `headerInViewAtEnd`. With `main`, `pageExtra` is the page height past the larger of
+  // the viewport and the bottom of the main content. It restores the page scroll after.
+  const sidePane = (sel, main) =>
+    all(sel).filter(shown).map((pane) => {
+      const px = (v) => parseFloat(v) || 0;
+      const head = [...pane.children].find(shown);
+      if (!head) throw new Error(`${label(pane)} has no shown child to read as its header`);
+      const scrolls = (el) => {
+        const oy = getComputedStyle(el).overflowY;
+        return (oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1;
+      };
+      const scrollers = [pane, ...pane.querySelectorAll("*")].filter((el) => shown(el) && scrolls(el));
+      const gap = () => half(head.getBoundingClientRect().top - pane.getBoundingClientRect().top - px(getComputedStyle(pane).borderTopWidth));
+      const rest = gap();
+      let scrolled = null;
+      const body = scrollers[0];
+      if (body) {
+        const was = body.scrollTop;
+        body.scrollTop = (body.scrollHeight - body.clientHeight) / 2;
+        scrolled = gap();
+        body.scrollTop = was;
+      }
+      const page = document.scrollingElement;
+      const y = page.scrollTop;
+      page.scrollTop = 0;
+      const top0 = pane.getBoundingClientRect().top;
+      page.scrollTop = page.scrollHeight;
+      const h = head.getBoundingClientRect();
+      const headerInViewAtEnd = h.top >= 0 && h.bottom <= innerHeight;
+      let pageExtra = null;
+      if (main) {
+        const m = all(main)[0].getBoundingClientRect();
+        pageExtra = half(page.scrollHeight - Math.max(innerHeight, m.bottom + page.scrollTop));
+      }
+      page.scrollTop = y;
+      return {
+        pane: label(pane),
+        header: label(head),
+        headerPosition: getComputedStyle(head).position,
+        headerGap: { rest, scrolled },
+        scrollers: scrollers.map(label),
+        height: half(pane.getBoundingClientRect().height),
+        room: half(innerHeight - Math.max(0, top0)),
+        headerInViewAtEnd,
+        pageExtra,
+      };
+    });
+
   Object.assign(window, {
     label, rightEdges, insets, gaps, overflowing, smallTargets, heights, overlaps,
     snapshot, moved, nestedBoxes, edgeDividers, strayCorners, contrast, backgroundOf, textContrast, layoutShift, clippedText, feedback,
     wideBlocks, rowSpread, lineChars, orphanSeparators, endEdges, contentSlack, describedOptions, ellipsisTriggers, overhang, unlinkedMentions, lookalikes, groupGaps, underHeaders, avoidableWraps,
     startEdges, unlinkedResources, externalLinks, overflowOnOpen, progressStack, loneIconRows, inlineGaps, openOverlays, shortcutTakeovers, popupFit, rowControls,
     rowTypeSteps, menuHighlight, centered, sectionStarts, stepRail, segments, firstLine, textInsets, bannerRow, surfaceLook, markOnlyRows, touchTargets,
-    linkMarks, rawMarkdown, openedGap, notificationTargets, stuckBars, menuFit, scrollPlaces, scrollKept,
+    linkMarks, rawMarkdown, openedGap, notificationTargets, stuckBars, menuFit, scrollPlaces, scrollKept, sidePane,
   });
-  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets stuckBars menuFit scrollPlaces scrollKept";
+  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets stuckBars menuFit scrollPlaces scrollKept sidePane";
 })();

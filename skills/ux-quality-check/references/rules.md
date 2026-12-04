@@ -92,7 +92,7 @@ on keyboard focus, and selected next to hovered.
 | | [`floating-control-stays-put`](#floating-control-stays-put) | A floating control stays at its corner of the visible area whatever the content height, and a movable one stays inside it | layout, control, overlay |
 | | [`overlay-sizing`](#overlay-sizing) | Popovers and modals fit their content and the screen, a menu hugs its widest item, and options scroll inside them | overlay |
 | | [`popover-anchoring`](#popover-anchoring) | A floating layer stays attached to its trigger | overlay |
-| | [`clear-scroll-areas`](#clear-scroll-areas) | Scroll areas behave as the reader expects | layout, list |
+| | [`clear-scroll-areas`](#clear-scroll-areas) | Scroll areas behave as the reader expects, and a side pane fits the viewport with a static header over its one scrolling body | layout, list |
 | | [`scroll-survives-redraw`](#scroll-survives-redraw) | A scrolled list or panel keeps its place when a click or an edit redraws it | list, control, write |
 | | [`mobile-layout`](#mobile-layout) | Phone widths get their own layout | layout, route |
 | | [`tablet-layout`](#tablet-layout) | Between phone and desktop, each column keeps room for its content | layout, list |
@@ -226,6 +226,7 @@ file again after each load or navigation.
 | `menuFit(sel, item, trigger)` | For each open menu, popover list or listbox: its `width`; `need`, the widest item's content (text, icons, kbd hints, badges) plus the item's and the menu's padding and border; the `widest` item; `floor`, the larger of the trigger's width and an 8rem content box; `slack`, the width minus the larger of `need` and `floor`; and its computed `minWidth` and `cssWidth` |
 | `scrollPlaces(name, sel, set)` | Saves the `scrollTop` of `sel` and of each scroll container inside it (`overflow-y` auto or scroll, content taller than the box; the page's own scroller when `sel` is the body) under `name`, and returns each one's `key`, `scrollTop` and scroll `range`. `set` scrolls each one first: a number of px, or `"middle"`. It throws when `sel` holds no scroll container |
 | `scrollKept(before, after, target)` | The scroll containers whose `scrollTop` changed between two `scrollPlaces` calls: `before`, `after`, `delta`, `reset` (it was scrolled and is back at 0) and `replaced` (the redraw made a new node, found again by its path). With `target`, a selector for the row or field the user acted on, `targetInView` says whether it shows inside its scroll container |
+| `sidePane(sel, main)` | For each side pane: its `header` (first shown child) and `headerPosition`; `headerGap`, the px from the pane's top border to the header at rest and after it scrolls the body to half its range; `scrollers`, the pane and its descendants that scroll; `height` and `room`, the viewport height below the pane's top at page scroll 0; `headerInViewAtEnd`, with the page scrolled to its end; and with `main`, `pageExtra`, the page height past the larger of the viewport and the main content's bottom. It restores both scroll positions |
 | `feedback()` | One entry per visible feedback surface: status and alert regions, live regions and toasts that hold text (with `undo: true` when an Undo sits inside), and each Undo control outside them |
 
 A selector that matches nothing throws an error that names it. Fix the selector, because an empty
@@ -1722,7 +1723,8 @@ or `word-break: break-word`.
 
 **Rule.** The main scroll area's height equals the viewport minus every fixed bar above it,
 including banners and PSAs that show only sometimes. Sticky offsets and side rails follow that
-header height. A site-wide banner pushes down the sidebars too.
+header height. A site-wide banner pushes down the sidebars too. A side pane's height and layout
+follow [`clear-scroll-areas`](#clear-scroll-areas).
 
 **Why.** A header height fixed in CSS cuts off the bottom of the page when a banner adds height,
 and sticky elements slide under the header.
@@ -2039,7 +2041,7 @@ trigger, not the pointer. Add a hover-intent delay that covers the gap.
 
 ### sticky-meets-edge
 
-**Rule.** A sticky header, filter bar or toolbar, once stuck, meets the edge of its scroll container,
+**Rule.** A side pane's header is static ([`clear-scroll-areas`](#clear-scroll-areas)). Elsewhere, a sticky header, filter bar or toolbar, once stuck, meets the edge of its scroll container,
 or the bottom of the element stuck above it, with no gap. Content that scrolls under it never shows
 between it and that edge. A sticky or fixed bar that content scrolls under also:
 
@@ -2168,7 +2170,14 @@ does not cover the last item when the area is scrolled to the end. Nor does a st
 header or foot inside the area, such as an account block at the bottom of a sidebar. In a feed that grows (chat,
 logs), new content scrolls the view only when the reader is already at the bottom, and the
 user's own new message scrolls into view. While a drawer or modal is open, the page under it does
-not scroll. In a pane longer than the viewport, its header and primary action stay in view.
+not scroll.
+
+A side pane, such as a detail pane beside a list, is a flex column with a fixed height. Its
+header and footer are static, flush with the pane's edges, and its body is the only scroll
+container (`flex: 1; min-height: 0; overflow: auto`). The pane is no taller than the viewport
+minus the fixed bars above it, and it stays in view while the page scrolls: it sticks below
+those bars, or the page frame does not scroll. The main content alone sets how far the page
+scrolls.
 
 An area that scrolls one way does not trap the other axis. A vertical list, chat log or menu
 uses `overscroll-behavior-y: contain`, never the two-axis `overscroll-behavior: contain`, and
@@ -2185,30 +2194,42 @@ that opens over the page, with minimize and maximize, and not a tab. Parts of th
 
 **Why.** A detail pane that keeps the previous item's scroll opens in the middle. A read-only
 editor that captures the wheel traps the reader. A feed that jumps to the bottom while the reader
-reads an older message loses their place.
+reads an older message loses their place. A sticky header inside a pane that scrolls floats
+with a gap above it, inside the pane's border, and content shows around it. A pane taller than
+the viewport adds page height, so at the end of the list the page has scrolled the pane's
+header out of view, with blank space under both columns.
 
 **Check in code.** Look for a detail pane that does not reset `scrollTop` when the selected id
 changes. Look for read-only Monaco or CodeMirror instances that consume the wheel, such as Monaco's
 `alwaysConsumeMouseWheel`. Look for nested `overflow: auto` containers. Look for `overscroll-behavior: contain` (both axes) on a box that
 scrolls one way, and for `overflow-y: auto` with content wider than the box. Look for a fade overlay
 with no bottom padding on the list under it. Check that auto-scroll reads whether the reader is
-at the bottom first.
+at the bottom first. Look for `position: sticky` on a side pane's header where the pane itself
+has `overflow: auto`. Look for a side pane with no `height` or `max-height` tied to the viewport
+minus the header's height variable.
 
 **Check in the browser.** Scroll the detail pane, pick another item, and read `scrollTop` of the
 pane and of the list. Scroll the wheel over the read-only editor and check that the page moves.
 Shrink the window to 600px high. Scroll each area to its end and run `elementFromPoint` at the
 last item's center. Another element there is a finding. Scroll a feed up, add an
 item, and read `scrollTop`. Send a message and check it is in view. Open a drawer, scroll over it
-past its end, and read the page's `scrollY`. Scroll a long pane and check its header and primary
-action are still in view.
+past its end, and read the page's `scrollY`. For each side pane, run `sidePane(paneSel, mainSel)`
+with a short list and with a long one, at desktop width. It is a finding when:
+
+- `headerGap` is not 0 at rest and after the scroll;
+- `scrollers` names the pane, or more than one element, instead of its body alone;
+- `height` is larger than `room`, or `headerInViewAtEnd` is false;
+- `pageExtra` is larger than the page's bottom padding.
 
 **Fix.** Reset scroll on selection change. Turn off wheel capture in read-only mode. Pad the end
-of a faded list by the fade's height, and a list under a sticky foot by the foot's height. Auto-scroll only from the bottom. Make pane headers and
-action bars sticky.
+of a faded list by the fade's height, and a list under a sticky foot by the foot's height. Auto-scroll only from the bottom. Lay out a side pane as a
+flex column with a static header and footer and a body that scrolls, cap its height at the
+viewport minus the top bars (`height: calc(100dvh - var(--header-height))`), and stick it below
+those bars (`position: sticky; top: var(--header-height); align-self: start`).
 
-**Not a finding.** In a short window, a sticky header and a sticky action bar can take
-most of the height. Make an element sticky only when the pane still shows at least a few rows of
-content at 600px high.
+**Not a finding.** A sticky header of the page or of a list in the main content, where
+[`sticky-meets-edge`](#sticky-meets-edge) applies. In a short window, a pane's header and footer
+still leave the body at least a few rows of content at 600px high.
 
 ### scroll-survives-redraw
 

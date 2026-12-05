@@ -2039,13 +2039,70 @@
       };
     });
 
+  // For each container (`sel`, such as a folded side strip, a rail or a narrow card), the items
+  // inside it that crowd each other or its edges. An item is a shown descendant that matches
+  // `item` (by default chips, badges, tags, pills, buttons and headings, by class word), or one
+  // that holds its own text. `overlaps` lists pairs of items whose drawn extents intersect, with
+  // the px of overlap on each axis; an item's extent is its box when it draws one (a fill, a full
+  // border or a shadow), else the box around its text. `edges` lists items that draw a box less
+  // than `min` px (default 4) from the container's inner edges, with the inset on each side.
+  const crowding = (sel, item = "button, h1, h2, h3, h4, h5, h6, [class*=title], [class*=badge], [class*=chip], [class*=tag], [class*=pill], [class*=count], [class*=label]", min = 4) =>
+    all(sel).filter(shown).map((box) => {
+      const px = (v) => parseFloat(v) || 0;
+      const bs = getComputedStyle(box);
+      const br = box.getBoundingClientRect();
+      const inner = {
+        top: br.top + px(bs.borderTopWidth),
+        right: br.right - px(bs.borderRightWidth),
+        bottom: br.bottom - px(bs.borderBottomWidth),
+        left: br.left + px(bs.borderLeftWidth),
+      };
+      const draws = (el) => {
+        const s = getComputedStyle(el);
+        const full = ["Top", "Right", "Bottom", "Left"].every((k) => px(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== "none");
+        const fill = rgba(s.backgroundColor)[3] > 0 && s.backgroundColor !== backgroundOf(el.parentElement || el);
+        return full || fill || s.boxShadow !== "none";
+      };
+      const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      const textBox = (el) => {
+        const rs = [];
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || !shown(n.parentElement)) continue;
+          const r = document.createRange();
+          r.selectNodeContents(n);
+          rs.push(...[...r.getClientRects()].filter((q) => q.width > 0 && q.height > 0));
+        }
+        if (!rs.length) return null;
+        return { top: Math.min(...rs.map((q) => q.top)), bottom: Math.max(...rs.map((q) => q.bottom)), left: Math.min(...rs.map((q) => q.left)), right: Math.max(...rs.map((q) => q.right)) };
+      };
+      const found = [...box.querySelectorAll("*")].filter((el) => shown(el) && (matchesW(el, item) || ownText(el)));
+      // Keep the outermost match of a nested pair, so a chip and the span inside it count once.
+      const items = found.filter((el) => !found.some((o) => o !== el && o.contains(el)))
+        .map((el) => ({ el, box: draws(el), r: draws(el) ? el.getBoundingClientRect() : textBox(el) }))
+        .filter((x) => x.r);
+      const overlaps = [];
+      for (let i = 0; i < items.length; i++)
+        for (let j = i + 1; j < items.length; j++) {
+          const [a, b] = [items[i].r, items[j].r];
+          const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ox > 0.5 && oy > 0.5) overlaps.push({ a: label(items[i].el), b: label(items[j].el), x: half(ox), y: half(oy) });
+        }
+      const edges = items.filter((x) => x.box).map((x) => ({
+        el: label(x.el),
+        inset: { top: half(x.r.top - inner.top), right: half(inner.right - x.r.right), bottom: half(inner.bottom - x.r.bottom), left: half(x.r.left - inner.left) },
+      })).filter((x) => Object.values(x.inset).some((v) => v < min));
+      return { container: label(box), width: half(br.width), height: half(br.height), items: items.length, overlaps, edges };
+    });
+
   Object.assign(window, {
     label, rightEdges, insets, gaps, overflowing, smallTargets, heights, overlaps,
     snapshot, moved, nestedBoxes, edgeDividers, strayCorners, contrast, backgroundOf, textContrast, layoutShift, clippedText, feedback,
     wideBlocks, rowSpread, lineChars, orphanSeparators, endEdges, contentSlack, describedOptions, ellipsisTriggers, overhang, unlinkedMentions, lookalikes, groupGaps, underHeaders, avoidableWraps,
     startEdges, unlinkedResources, externalLinks, overflowOnOpen, progressStack, loneIconRows, inlineGaps, openOverlays, shortcutTakeovers, popupFit, rowControls,
     rowTypeSteps, menuHighlight, centered, sectionStarts, stepRail, segments, firstLine, textInsets, bannerRow, surfaceLook, markOnlyRows, touchTargets,
-    linkMarks, rawMarkdown, openedGap, notificationTargets, stuckBars, menuFit, scrollPlaces, scrollKept, sidePane,
+    linkMarks, rawMarkdown, openedGap, notificationTargets, stuckBars, menuFit, scrollPlaces, scrollKept, sidePane, crowding,
   });
-  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets stuckBars menuFit scrollPlaces scrollKept sidePane";
+  return "ux helpers ready: rightEdges insets gaps overflowing smallTargets heights overlaps snapshot moved nestedBoxes edgeDividers strayCorners contrast backgroundOf textContrast layoutShift clippedText feedback wideBlocks rowSpread lineChars orphanSeparators endEdges contentSlack describedOptions ellipsisTriggers overhang unlinkedMentions lookalikes groupGaps underHeaders avoidableWraps startEdges unlinkedResources externalLinks overflowOnOpen progressStack loneIconRows inlineGaps openOverlays shortcutTakeovers popupFit rowControls rowTypeSteps menuHighlight centered sectionStarts stepRail segments firstLine textInsets bannerRow surfaceLook markOnlyRows touchTargets linkMarks rawMarkdown openedGap notificationTargets stuckBars menuFit scrollPlaces scrollKept sidePane crowding";
 })();

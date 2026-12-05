@@ -47,7 +47,7 @@
         <a class="btn btn-quiet" href="#start">Add it to your agent</a>
       </div>
       <div class="ship"><button type="button" class="btn btn-ship btn-sm" id="ship"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5.5 3 3M10.5 5.5 13 3M4 9H1.5M14.5 9H12M5.5 12.5 3.5 14.5M10.5 12.5l2 2"/><rect x="4.5" y="4.5" width="7" height="9" rx="3.5"/></svg><span>Ship a bug</span></button><button type="button" class="btn btn-quiet btn-sm" id="fixit" hidden>Fix it</button><span class="ship-hint">Injects a real defect into this page, then measures it.</span></div>
-      <p class="facts">An agent skill · 119 rules in six groups · 64 browser helpers</p>
+      <p class="facts">An agent skill · 119 rules in six groups · 65 browser helpers</p>
     </div>
     <figure class="report" aria-labelledby="report-cap">
       <div class="report-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="report-title">Agent session</span><span class="report-status" id="hero-status"></span></div>
@@ -129,9 +129,9 @@
       <p>The skill runs in your coding agent after a UI change. It reads the code first, then measures the page, then checks each finding once more before it reports.</p>
     </div>
     <ol class="steps">
-      <li><span class="n">1</span><h3 id="find-the-change">Find the change</h3><p>It reads the diff you name: a PR, a branch, a commit or the uncommitted work. With no UI file in the diff, it stops.</p></li>
+      <li><span class="n">1</span><h3 id="find-the-change">Find the change</h3><p>It reads the diff you name: a PR, a branch, a commit or the uncommitted work. With no UI file in the diff, it stops. Ask it to “audit the whole app”, and it checks every screen instead.</p></li>
       <li><span class="n">2</span><h3 id="read-the-repos-rules">Read the repo’s rules</h3><p>Your repo’s UI rules and components win over the catalog. A fix names your dialog helper, your tokens, your async button.</p></li>
-      <li><span class="n">3</span><h3 id="map-the-surfaces">Map the surfaces</h3><p>Each changed file maps to the views a user sees, tagged with kinds such as <em>write</em>, <em>list</em> or <em>overlay</em>, and the states to open.</p></li>
+      <li><span class="n">3</span><h3 id="map-the-surfaces">Map the screens</h3><p>It follows each changed component, style and token through its imports to every screen that renders it, and tags each one with kinds such as <em>write</em>, <em>list</em> or <em>overlay</em>, and the states to open.</p></li>
       <li><span class="n">4</span><h3 id="check-and-measure">Check, then measure</h3><p>It runs each rule that fits a surface: in code first, then in the browser at phone and desktop widths, in each theme.</p></li>
       <li><span class="n">5</span><h3 id="verify-and-report">Verify and report</h3><p>A browser finding must repeat after a reload. Each one ships as surface, rule, evidence and fix, most severe first.</p></li>
     </ol>

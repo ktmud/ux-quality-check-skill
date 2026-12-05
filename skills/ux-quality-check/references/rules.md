@@ -76,7 +76,7 @@ on keyboard focus, and selected next to hovered.
 | | [`one-row-one-height`](#one-row-one-height) | Chips, menus and buttons on one line share one height and one vertical centre | control, layout, style |
 | | [`helper-does-not-size-control`](#helper-does-not-size-control) | A control keeps its own width and its row's centre line, whatever helper text sits under it; the helper goes on its own line | form, control, layout |
 | | [`moving-part-centered`](#moving-part-centered) | A switch knob or slider thumb sits at its track's center in every state | control, style, layout |
-| | [`no-cramped-controls`](#no-cramped-controls) | Controls and boxed items have room between them, each page section keeps the section gap from the one before it, and a form that opens in place under an item keeps the group's gap from that item | layout, list, control, form |
+| | [`no-cramped-controls`](#no-cramped-controls) | Controls and boxed items have room between them, each page section keeps the section gap from the one before it, a form that opens in place under an item keeps the group's gap from that item, and items in a narrow strip do not overlap or touch its edges | layout, list, control, form |
 | | [`text-clears-its-box`](#text-clears-its-box) | Text inside a drawn box keeps inner padding on every side, a one-character box is at least as wide as it is tall, and one kind of box uses one padding | style, control, data, form, list |
 | | [`text-fits`](#text-fits) | Each text wraps or truncates by its kind | layout, copy, list |
 | | [`no-horizontal-overflow`](#no-horizontal-overflow) | Nothing scrolls sideways by accident | layout |
@@ -227,6 +227,7 @@ file again after each load or navigation.
 | `scrollPlaces(name, sel, set)` | Saves the `scrollTop` of `sel` and of each scroll container inside it (`overflow-y` auto or scroll, content taller than the box; the page's own scroller when `sel` is the body) under `name`, and returns each one's `key`, `scrollTop` and scroll `range`. `set` scrolls each one first: a number of px, or `"middle"`. It throws when `sel` holds no scroll container |
 | `scrollKept(before, after, target)` | The scroll containers whose `scrollTop` changed between two `scrollPlaces` calls: `before`, `after`, `delta`, `reset` (it was scrolled and is back at 0) and `replaced` (the redraw made a new node, found again by its path). With `target`, a selector for the row or field the user acted on, `targetInView` says whether it shows inside its scroll container |
 | `sidePane(sel, main)` | For each side pane: its `header` (first shown child) and `headerPosition`; `headerGap`, the px from the pane's top border to the header at rest and after it scrolls the body to half its range; `scrollers`, the pane and its descendants that scroll; `height` and `room`, the viewport height below the pane's top at page scroll 0; `headerInViewAtEnd`, with the page scrolled to its end; and with `main`, `pageExtra`, the page height past the larger of the viewport and the main content's bottom. It restores both scroll positions |
+| `crowding(sel, item, min)` | For each container (a folded strip, a rail, a narrow card): `overlaps`, the pairs of items whose drawn extents intersect, with the px of overlap on each axis; and `edges`, the items that draw a box less than `min` px (default 4) from the container's inner edges, with the inset on each side. An item matches `item` (by default chips, badges, tags, pills, counts, labels, titles, headings and buttons, by class word) or holds its own text; its extent is its box when it draws one, else the box around its text |
 | `feedback()` | One entry per visible feedback surface: status and alert regions, live regions and toasts that hold text (with `undo: true` when an Undo sits inside), and each Undo control outside them |
 
 A selector that matches nothing throws an error that names it. Fix the selector, because an empty
@@ -1575,14 +1576,20 @@ footer row under a list card starts below the card with that gap, not flush agai
 edge. A control or form that opens in place under an item, such as a reply box under a comment
 or an inline editor under a row, starts at least 8px below that item's content, and closer to it
 than to the next item ([`spacing-follows-grouping`](#spacing-follows-grouping)). It never touches the
-item's text or box. A label is closer to its own field than to the next field. Padding and line height
+item's text or box. A label is closer to its own field than to the next field. In a form or a
+pane, each stacked block starts at least 8px below the one above it: a button or helper line at
+the end of a field keeps the same gap from the next field's label as the other fields keep. In a
+narrow container, such as a folded side strip or a rail, a chip, badge or title does not overlap
+another item, and a chip's box keeps at least 4px from the container's inner edges. Padding and line height
 come from the repo's tokens, and body line height is at least 1.3. A box has equal top and bottom
 padding.
 
 **Why.** Touching boxes read as one control. Cramped controls cause wrong clicks and look
 unfinished. When the gap between groups equals the gap inside them, the reader cannot see the
 groups. A reply box glued to the comment above it reads as part of that comment's text, and the
-page looks unfinished at the moment the user starts to write.
+page looks unfinished at the moment the user starts to write. A button flush with the next
+field's label reads as part of that field. A chip that runs into a strip's title covers its
+words, and a chip box that touches the strip's edges looks clipped.
 
 **Check in code.** Look for lists of boxed items with no `gap` on the container. Look for
 `:hover` or selected rules that add a background or shadow to items that sit flush. Look for
@@ -1590,7 +1597,11 @@ spacing set with a margin on one side of an item, which breaks when the row wrap
 pager, toolbar or footer row rendered after a card or list in a parent with no `gap`, and with no
 top margin of its own. For each control that opens a form or editor in place (Reply, Edit,
 Add), find where the opened element renders. An element placed inside the item's container, or
-directly after it, with no `gap` on the parent and no top margin of its own fails.
+directly after it, with no `gap` on the parent and no top margin of its own fails. Look for a
+form that spaces its fields with a margin on one side, where a field ends in a button or helper
+line, and for negative margins between fields. Look for a narrow strip (about 64px wide or less)
+whose children have a fixed width equal to the strip's, a negative margin, or no padding on the
+strip.
 
 **Check in the browser.** Run `gaps` on the items of each list, at rest and with each item
 hovered and selected, and at a width where the row wraps. A gap of 0 between two boxed items is a
@@ -1606,11 +1617,17 @@ opens in place: under the first item, the last item, a nested reply, and in edit
 The helper measures from the item's last text line, because the item's text often draws no box
 and its box can end at a different y. A `textGap` under 8px is a finding. A `boxGap` of 0 or less
 is a finding. A `textGap` larger than the gap from the opened element to the next item is a
-finding, because the form then reads as part of the next item.
+finding, because the form then reads as part of the next item. Run `gaps` on the direct children
+of each form and pane body (`gaps("form > *")`). A `y` under 8px, or under the gap between the
+form's other fields, is a finding. Run `crowding(stripSel)` on each narrow strip or rail, folded
+and open, in each theme. An `overlaps` entry or an `edges` entry is a finding.
 
 **Fix.** Put a `gap` on the list container, not a margin on the active item. Use a larger spacing
 token between groups than inside them. Give the container that holds an item and its opened form
-the group's `gap`, so the form keeps it wherever it opens.
+the group's `gap`, so the form keeps it wherever it opens. Space a form's fields with `gap` on the
+form, so a button at the end of a field keeps the gap. Give a narrow strip inner padding, stack
+its title and chips with `gap`, and let a chip size to the strip (`max-width: 100%; box-sizing:
+border-box`).
 
 **Not a finding.** Parts of one joined control touch by design: a segmented control, a
 split button, a button group with a shared border, and an input with an attached button. Measure

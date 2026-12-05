@@ -1,8 +1,9 @@
 # UX Quality Check
 
 A skill for Claude Code and Codex that checks the UX of a UI change. After your agent edits UI
-code, the skill finds the surfaces the diff touches and checks each one against a catalog of 119
-common UX defects. It reads the code and, when a dev server or a static page and a browser tool are
+code, the skill finds every screen the diff reaches, through the components, styles and tokens it
+changes, and checks each one against a catalog of 119 common UX defects. On request it audits
+every screen of the app instead. It reads the code and, when a dev server or a static page and a browser tool are
 available, measures the live page at rest, on hover and on keyboard focus. Each finding has a
 surface, a rule, measured evidence and a fix.
 
@@ -28,7 +29,8 @@ codex plugin marketplace add https://github.com/ktmud/ux-quality-check-skill
 codex plugin add ux-quality-check@ux-quality-check
 ```
 
-Then, after a UI change, ask your agent to "check the UX of this change".
+Then, after a UI change, ask your agent to "check the UX of this change". To check every
+screen, whatever changed, ask it to "audit the whole app".
 
 ## What it checks
 

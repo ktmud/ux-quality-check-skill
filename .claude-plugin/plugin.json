@@ -1,7 +1,7 @@
 {
   "name": "ux-quality-check",
-  "version": "0.5.2",
-  "description": "Check the UX of a UI change: find the surfaces a diff touches, check each against a catalog of common defects by reading code and measuring in the browser, and report surface, rule, evidence and fix.",
+  "version": "0.6.0",
+  "description": "Check the UX of a UI change: find the screens a diff reaches, or every screen of the app, check each against a catalog of common defects by reading code and measuring in the browser, and report surface, rule, evidence and fix.",
   "author": {
     "name": "Jesse Yang",
     "url": "https://github.com/ktmud"

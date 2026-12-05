@@ -3,12 +3,13 @@ name: ux-quality-check
 description: >
   Check a UI change for common UX defects: missing pending and loading states, content that
   moves, gaps, overflow, and unclear controls and forms. Use after you change UI code, or for
-  "check the UX of this change" or "UX review this diff". Not for visual design critique.
+  "check the UX of this change" or "UX review this diff". It also audits every screen of an
+  app, for "audit the whole app" or "full UX audit". Not for visual design critique.
 ---
 
 # UX quality check
 
-Check the UI surfaces a change touches against the rules in
+Check the UI surfaces a change reaches, or every screen of an app, against the rules in
 [`references/rules.md`](references/rules.md). Each rule there has a reason, a check in code, a
 check in the browser and a fix. The table at the top of that file says which kinds of change
 each rule applies to.
@@ -33,7 +34,19 @@ a number past a limit. Apply each rule this way:
 - **A conflict goes to the user.** When two rules conflict, or each fix makes the surface worse
   in another way, report the finding under "Needs a decision" with the trade-off. Do not fix it.
 
-## 1. Find the change
+## 1. Pick the scope, and find the change
+
+The skill runs in one of two scopes:
+
+- **Change** (the default). It checks every screen that a diff can reach: the screens that
+  render a changed file, and the screens that render a changed shared component, style, token or
+  hook through any chain of imports. Use it when the request names a diff or names nothing.
+- **Full app.** It checks every route and screen of the app against every rule, whatever changed.
+  Use it only when the request asks for the whole app ("audit the whole app", "full UX audit",
+  "check every screen"). Defects that no diff touches show only in this scope. For a full app,
+  skip to step 2 and list the screens as "Map the screens of the full app" says there.
+
+In the change scope:
 
 1. Get the diff the request names: a PR, a branch, a commit or the uncommitted changes. With no
    name, use the uncommitted changes. If there are none, use the branch against its merge base
@@ -41,8 +54,8 @@ a number past a limit. Apply each rule this way:
    is the default branch, use the last commit. Say in the report which diff you checked.
 2. List the changed UI files: components, templates, styles, and the strings and props they
    render. A change to a shared component or token is a UI change too.
-3. If no file in the diff renders UI (only server code, tests, config or docs), say so in one or
-   two sentences and stop. Report no findings.
+3. If no file in the diff renders UI or feeds a file that does (only server code, tests, config
+   or docs), say so in one or two sentences and stop. Report no findings.
 
 ## 2. Read the repo's own UI rules, and map the surfaces
 
@@ -55,12 +68,35 @@ A repo's rules take priority over the catalog's defaults.
   accessibility script, lint rules, or tests that scan sources for UI rules. Run each one that
   covers the change and use its output as evidence.
 
-Then map each changed file to the surfaces a user sees: the route, the view and the control. A
-shared component maps to each surface that uses it. Name a surface the way a user finds it
-("Review page, Add comment form"). For each surface, note:
+Then map the surfaces a user sees: the route, the view and the control. Name a surface the way
+a user finds it ("Review page, Add comment form").
+
+**Map the screens a change reaches.** Start from each changed file and follow it out to the
+routes that render it:
+
+1. For each changed component, hook or helper, find the files that import it (search for its
+   import path and its exported names). For a changed stylesheet, class, CSS variable or design
+   token, find the files and components that use that class, variable or token.
+2. Repeat from each file found, until each chain ends at a route, a page or a screen entry: the
+   router config, a file-based route under `pages/` or `app/`, or a top-level view.
+3. List each screen reached, with the chain that reaches it ("`Chip.tsx` → `PaneStrip.tsx` →
+   `/announcements/:id`"). Add the overlays and states of each screen that render the changed
+   part: a menu, a drawer, an empty state.
+
+When the change reaches more than about 20 screens, check each one in code. In the browser,
+measure at least one screen for each distinct use of the changed part (each parent component
+and each set of props), and list the other screens under "Not checked".
+
+**Map the screens of the full app.** List every route from the router config or the file-based
+routes, and add the screens that the navigation, the links and the settings pages reach. For each
+screen, list the overlays, tabs and states it can open. Tag each screen with each kind in the
+legend that it holds, and check it against each rule that shares a kind with it. When one defect comes from a shared
+component, check its other uses and report it once, with the list of screens.
+
+For each surface, note:
 
 - **Kinds.** Tag the surface with each kind in the legend of `references/rules.md` that the diff
-  adds or edits: `write`, `data`, `form`, `list`, `control`, `overlay`, `layout`, `route`,
+  adds or edits, or, in the full-app scope, that the surface holds: `write`, `data`, `form`, `list`, `control`, `overlay`, `layout`, `route`,
   `copy`, `chart`, `style`. A new hover style is `control` and `list`. A save button is `write`.
 - **States.** Empty, loading, pending, error, hover, focus, selected, disabled, and each state
   of a checkbox, switch or radio group. Most findings
@@ -183,7 +219,8 @@ menu at desktop and phone widths (`overlay-sizing`). In each scrolled list or pa
 `scrollPlaces`, click a row, change a field and save, then run `scrollKept` (`scroll-survives-redraw`). Run `sidePane` on each side pane
 beside a short list and a long one (`clear-scroll-areas`). Run `linkMarks` on
 each surface with links (`icon-matches-action`). Open each form that opens in place under an item,
-such as a reply box, and run `openedGap` (`no-cramped-controls`). Under the condition for a click
+such as a reply box, and run `openedGap` (`no-cramped-controls`). Run `gaps` on the fields of each form and
+pane, and `crowding` on each narrow strip or rail, folded and open (`no-cramped-controls`). Under the condition for a click
 that writes, post a Markdown message and run `rawMarkdown` on each surface that shows it
 (`posted-text-matches-preview`).
 
@@ -202,7 +239,8 @@ Before you report a finding, check it once more:
   change. So does a state the diff adds without its counterpart, even when the missing line would
   go elsewhere: a new `:hover` rule with no `:focus-visible` rule, or a new write with no pending
   state. A defect on a line the diff did not touch existed before it. Report it under "Existing
-  defects", apart from the change's findings, and only when it sits on a changed surface.
+  defects", apart from the change's findings, and only when it sits on a screen the change
+  reaches. In the full-app scope, every finding is an existing defect, so skip this split.
 
 - **Harm.** Name the user who meets the harm and the moment they meet it. If you cannot, drop
   the finding.
@@ -212,7 +250,8 @@ confirmed", with the reason.
 
 ## 5. Report the findings
 
-Start with one line that names the diff you checked and the surfaces. Then give one finding per
+Start with one line that names the scope, the diff you checked (in the change scope) and the
+screens. In the change scope, list the screens reached and the chain that reaches each one. Then give one finding per
 defect, most severe first. Severity:
 
 - **High**: the user loses data or input, sends a duplicate write, cannot reach a control, or

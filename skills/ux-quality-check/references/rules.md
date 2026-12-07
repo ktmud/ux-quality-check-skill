@@ -42,7 +42,7 @@ on keyboard focus, and selected next to hovered.
 | | [`one-progress-per-region`](#one-progress-per-region) | A region shows one progress indicator, and an item one "n of m" counter | write, data, list |
 | | [`run-steps-one-timeline`](#run-steps-one-timeline) | The steps of one run show as one timeline joined by a rail, not as separate cards | list, data, layout |
 | | [`steps-in-plain-words`](#steps-in-plain-words) | An activity or step list shows what happened in plain words, grouped, once each; raw commands and tool payloads belong in a transcript | list, copy, data |
-| | [`progress-shows-motion`](#progress-shows-motion) | A bar, step or Running badge for work that runs or waits in a queue moves; a step that waits on the user or has stopped does not, and has no still gradient | data, style |
+| | [`progress-shows-motion`](#progress-shows-motion) | A bar, step or Running badge for work that runs or waits in a queue moves, and a line that names running work carries that mark; a step that waits on the user or has stopped does not move, and has no still gradient | data, style, copy |
 | | [`keep-user-input`](#keep-user-input) | Typed input survives failures and view changes | form |
 | | [`disabled-says-why`](#disabled-says-why) | A blocked action says why | write, form |
 | | [`status-is-visible`](#status-is-visible) | An item's status shows wherever the item shows | list, data |
@@ -345,6 +345,11 @@ hold, has failed or has finished does not move. With reduced motion nothing move
 step says its state in words ("Running", "Pending"). A gradient or sheen on a segment is part
 of its motion: a segment that does not move has a flat fill, never a still gradient.
 
+A status line, band or card that names running work in words ("Triage is running", "Rolling
+out to production") carries the same moving mark as a run card, next to the words. Text alone
+does not show running work, even when the words say "running". The line is also a status region
+(`role="status"`), so a screen reader hears it change when the work ends.
+
 **Why.** A still bar reads as stopped. When queued work looks the same as finished or stuck
 work, the user cannot tell whether to wait or to act, and asks the team for a status instead.
 Two kinds of motion also tell "someone works on it" apart from "it waits its turn".
@@ -355,6 +360,11 @@ Check that one function maps each status to active, pending or still, and that e
 uses it. List each status and the class it gets. A status of queued or in-review work that
 maps to no motion is a finding, and so is a status that waits on the user but moves.
 
+Then find each place that renders a sentence for a running status (a band, a status line or an
+empty card keyed on states such as triaging, drafting or deploying). A branch that renders the
+sentence with no badge, dot or progress element is a finding. So is a mark that shows only when
+a separate run object loads: the page can reach the running status before that object exists.
+
 **Check in the browser.** Open the page in each status. Read the animations on the current
 segment and its pseudo-elements:
 
@@ -364,7 +374,17 @@ document.querySelector(".current-step")
 ```
 
 An active and a pending segment return different animation names. A still segment returns
-none. With `prefers-reduced-motion: reduce`, `document.getAnimations()` returns none on the
+none. On a page in a running status, find the text that names the work and check that its
+container has a running animation:
+
+```js
+[...document.querySelectorAll("p, li, [role=status]")]
+  .filter((el) => /\b(running|rolling out|in progress|working)\b/i.test(el.textContent))
+  .filter((el) => !el.closest("[role=status], .run-card")?.getAnimations({ subtree: true }).length);
+```
+
+Each element returned is a finding, unless the run's card with its moving mark is in the same
+region. With `prefers-reduced-motion: reduce`, `document.getAnimations()` returns none on the
 page, and the step has the state in its text.
 
 Then read the fill of each segment that returned no animation, and of every segment with
